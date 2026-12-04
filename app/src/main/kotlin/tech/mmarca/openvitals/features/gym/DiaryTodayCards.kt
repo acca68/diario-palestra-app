@@ -50,14 +50,11 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import tech.mmarca.openvitals.R
-import tech.mmarca.openvitals.core.presentation.UnitFormatter
 import tech.mmarca.openvitals.domain.insights.ReadinessState
 import tech.mmarca.openvitals.domain.model.SleepData
 import tech.mmarca.openvitals.domain.model.SleepStage
 import tech.mmarca.openvitals.domain.model.sleepSessionHasReliableStages
-import tech.mmarca.openvitals.domain.preferences.UnitSystem
 import tech.mmarca.openvitals.features.readiness.DailyReadinessViewModel
-import tech.mmarca.openvitals.features.sleep.SleepStagesLaneChart
 import tech.mmarca.openvitals.features.sleep.sleepStageLabel
 import tech.mmarca.openvitals.features.sleep.stageColor
 import tech.mmarca.openvitals.ui.components.OpenVitalsCard
@@ -99,7 +96,6 @@ internal fun DiaryTodayPanel(
 
 @Composable
 private fun ReadinessSleepCard(state: ReadinessState?, score: Int?, sleep: SleepData?, sleepScore: Int?) {
-    val unitFormatter = remember { UnitFormatter({ UnitSystem.METRIC }) }
     val time = remember { DateTimeFormatter.ofPattern("HH:mm") }
     OpenVitalsCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -140,15 +136,7 @@ private fun ReadinessSleepCard(state: ReadinessState?, score: Int?, sleep: Sleep
                 }
             }
             if (sleepSessionHasReliableStages(sleep)) {
-                SleepStagesLaneChart(
-                    stages = sleep.stages.sortedBy { it.startTime },
-                    unitFormatter = unitFormatter,
-                    timeFormatter = time,
-                    modifier = Modifier.fillMaxWidth(),
-                    timelineStart = sleep.startTime,
-                    timelineEnd = sleep.endTime,
-                    showInlineLabels = false,
-                )
+                CompactHypnogram(sleep, time)
                 StageTiles(sleep.stages)
             }
         }
@@ -162,28 +150,81 @@ private val STAGE_TILES = listOf(
     setOf(SleepStage.STAGE_AWAKE, SleepStage.STAGE_AWAKE_IN_BED) to SleepStage.STAGE_AWAKE,
 )
 
-/** Deep, light, REM and awake: minutes and share of the night, like the tiles under a hypnogram. */
+/** Deep, light, REM and awake: time and share of the night, two by two so the names fit. */
 @Composable
 private fun StageTiles(stages: List<SleepStage>) {
     val total = stages.filter { it.stageType != SleepStage.STAGE_OUT_OF_BED }.sumOf { it.durationMs }.coerceAtLeast(1)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        STAGE_TILES.forEach { (types, shown) ->
-            val ms = stages.filter { it.stageType in types }.sumOf { it.durationMs }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(stageColor(shown)))
-                    Spacer(Modifier.width(5.dp))
-                    Text(sleepStageLabel(shown), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        STAGE_TILES.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { (types, shown) ->
+                    val ms = stages.filter { it.stageType in types }.sumOf { it.durationMs }
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(MaterialTheme.shapes.small)
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(stageColor(shown)))
+                        Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
+                            Text(sleepStageLabel(shown), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text(minutesText(ms / 60_000), style = MaterialTheme.typography.titleSmall, fontWeight = figureWeight())
+                        }
+                        Text("${ms * 100 / total} %", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-                Text(minutesText(ms / 60_000), style = MaterialTheme.typography.titleSmall, fontWeight = figureWeight())
-                Text("${(ms * 100 / total)} %", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+}
+
+/** Order of the rows in the small hypnogram, top to bottom. */
+private val HYPNO_ROWS = listOf(
+    setOf(SleepStage.STAGE_AWAKE, SleepStage.STAGE_AWAKE_IN_BED),
+    setOf(SleepStage.STAGE_REM),
+    setOf(SleepStage.STAGE_LIGHT, SleepStage.STAGE_SLEEPING),
+    setOf(SleepStage.STAGE_DEEP),
+)
+
+/** The night in a strip of four rows: a block per stage, start and end time under it. */
+@Composable
+private fun CompactHypnogram(sleep: SleepData, time: DateTimeFormatter) {
+    val stages = remember(sleep) { sleep.stages.filter { it.durationMs > 0 }.sortedBy { it.startTime } }
+    val track = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+    val start = sleep.startTime.toEpochMilli()
+    val span = (sleep.endTime.toEpochMilli() - start).coerceAtLeast(1)
+    val zone = ZoneId.systemDefault()
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Canvas(modifier = Modifier.fillMaxWidth().height(84.dp)) {
+            val rowH = size.height / HYPNO_ROWS.size
+            val bar = rowH * 0.7f
+            val radius = androidx.compose.ui.geometry.CornerRadius(bar / 3, bar / 3)
+            HYPNO_ROWS.indices.forEach { i ->
+                drawRoundRect(
+                    track,
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, i * rowH + (rowH - bar) / 2),
+                    size = androidx.compose.ui.geometry.Size(size.width, bar),
+                    cornerRadius = radius,
+                )
+            }
+            stages.forEach { st ->
+                val row = HYPNO_ROWS.indexOfFirst { st.stageType in it }
+                if (row < 0) return@forEach
+                val x0 = size.width * (st.startTime.toEpochMilli() - start) / span
+                val x1 = size.width * (st.endTime.toEpochMilli() - start) / span
+                drawRoundRect(
+                    stageColor(HYPNO_ROWS[row].first()),
+                    topLeft = androidx.compose.ui.geometry.Offset(x0, row * rowH + (rowH - bar) / 2),
+                    size = androidx.compose.ui.geometry.Size((x1 - x0).coerceAtLeast(2f), bar),
+                    cornerRadius = radius,
+                )
+            }
+        }
+        Row {
+            Text(sleep.startTime.atZone(zone).format(time), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Text(sleep.endTime.atZone(zone).format(time), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
