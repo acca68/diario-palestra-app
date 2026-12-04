@@ -1,0 +1,86 @@
+package tech.mmarca.openvitals.features.gym
+
+import android.content.Context
+import androidx.compose.runtime.Immutable
+import java.time.DayOfWeek
+import java.time.LocalDate
+import org.json.JSONObject
+
+/** Diario Palestra: what is usually done on each day of the week ("Corso", "Pesi – Gambe"). Blank: nothing. */
+@Immutable
+data class WeekPlan(val days: Map<DayOfWeek, String> = emptyMap()) {
+    operator fun get(day: DayOfWeek): String = days[day].orEmpty().trim()
+
+    fun with(day: DayOfWeek, text: String): WeekPlan = copy(days = days + (day to text))
+
+    companion object {
+        /** The week Carmine described: classes Monday, Tuesday and Friday, weights Wednesday and Sunday. */
+        val DEFAULT = WeekPlan(
+            mapOf(
+                DayOfWeek.MONDAY to "Corso",
+                DayOfWeek.TUESDAY to "Corso",
+                DayOfWeek.WEDNESDAY to "Pesi – Gambe",
+                DayOfWeek.THURSDAY to "Riposo",
+                DayOfWeek.FRIDAY to "Corso",
+                DayOfWeek.SATURDAY to "Dinamico con trainer",
+                DayOfWeek.SUNDAY to "Pesi – Parte alta",
+            ),
+        )
+    }
+}
+
+internal object WeekPlanPrefs {
+    private const val KEY = "week_plan"
+
+    fun load(context: Context): WeekPlan {
+        val raw = context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+            ?: return WeekPlan.DEFAULT
+        return runCatching {
+            val json = JSONObject(raw)
+            WeekPlan(DayOfWeek.entries.associateWith { json.optString(it.name, "") })
+        }.getOrDefault(WeekPlan.DEFAULT)
+    }
+
+    fun save(context: Context, plan: WeekPlan) {
+        val json = JSONObject()
+        DayOfWeek.entries.forEach { json.put(it.name, plan[it]) }
+        context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json.toString()).apply()
+    }
+
+    private const val DIARY_PREFS = "diario_palestra_prefs"
+}
+
+/** One line of "Prossimamente". */
+@Immutable
+sealed interface UpNext {
+    val date: LocalDate
+
+    /** From the week plan. */
+    data class Planned(override val date: LocalDate, val text: String) : UpNext
+
+    /** A visit already booked in the Salute tab. */
+    data class Visit(override val date: LocalDate, val visit: HealthVisit) : UpNext
+
+    /** A periodic check that is due or overdue; [date] is when it falls due. */
+    data class Check(override val date: LocalDate, val state: CheckState) : UpNext
+}
+
+internal object UpNextList {
+    const val PLAN_DAYS = 3L
+    const val VISIT_DAYS = 30L
+
+    /** Today and the next two days from the plan, visits in the next month, checks to book. */
+    fun build(plan: WeekPlan, health: HealthData, today: LocalDate = LocalDate.now()): List<UpNext> {
+        val planned = (0 until PLAN_DAYS).map { today.plusDays(it) }
+            .mapNotNull { d -> plan[d.dayOfWeek].takeIf { it.isNotEmpty() }?.let { UpNext.Planned(d, it) } }
+        val visits = health.visits
+            .filter { !it.date.isBefore(today) && !it.date.isAfter(today.plusDays(VISIT_DAYS)) }
+            .map { UpNext.Visit(it.date, it) }
+        val checks = health.checks.map { health.state(it, today) }
+            .filter { it.status == CheckStatus.OVERDUE || it.status == CheckStatus.SOON }
+            // Already booked: the visit is listed, the reminder is not needed.
+            .filter { s -> visits.none { it.visit.type == s.check.type } }
+            .map { UpNext.Check(maxOf(today, it.next ?: today), it) }
+        return (planned + visits).sortedBy { it.date } + checks.sortedBy { it.state.next ?: today }
+    }
+}

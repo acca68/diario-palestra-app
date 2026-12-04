@@ -4405,4 +4405,23 @@
     <string name="report_health_due">To do: %1$s (by %2$s)</string>
     <string name="report_saved">File saved.</string>
     <string name="report_failed">The file could not be saved.</string>
+    <string name="diary_today_title">Today</string>
+    <string name="diary_readiness">Readiness</string>
+    <string name="diary_readiness_ready">Ready to train</string>
+    <string name="diary_readiness_moderate">Train, but moderately</string>
+    <string name="diary_readiness_recover">Better to recover</string>
+    <string name="diary_readiness_rest">A day of rest</string>
+    <string name="diary_readiness_unknown">Not enough data yet</string>
+    <string name="diary_sleep_last">Last night\'s sleep</string>
+    <string name="diary_sleep_hours">%1$s h</string>
+    <string name="diary_sleep_score">Score %1$d</string>
+    <string name="diary_sleep_none">No sleep recorded last night.</string>
+    <string name="diary_upnext_title">Up next</string>
+    <string name="diary_upnext_today">Today</string>
+    <string name="diary_upnext_tomorrow">Tomorrow</string>
+    <string name="diary_upnext_check_overdue">%1$s: check overdue</string>
+    <string name="diary_upnext_check_soon">%1$s: time to book</string>
+    <string name="diary_upnext_empty">Nothing planned. Set your usual week with the calendar button.</string>
+    <string name="diary_week_title">Usual week</string>
+    <string name="diary_week_hint">What you usually do each day (a class, weights, rest). Leave a day blank to skip it.</string>
 </resources>

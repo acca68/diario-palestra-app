@@ -4368,4 +4368,23 @@
     <string name="report_health_due">Da fare: %1$s (entro il %2$s)</string>
     <string name="report_saved">File salvato.</string>
     <string name="report_failed">Non è stato possibile salvare il file.</string>
+    <string name="diary_today_title">Oggi</string>
+    <string name="diary_readiness">Prontezza</string>
+    <string name="diary_readiness_ready">Pronto ad allenarti</string>
+    <string name="diary_readiness_moderate">Allenati, ma con moderazione</string>
+    <string name="diary_readiness_recover">Meglio recuperare</string>
+    <string name="diary_readiness_rest">Giornata di riposo</string>
+    <string name="diary_readiness_unknown">Dati ancora insufficienti</string>
+    <string name="diary_sleep_last">Sonno di stanotte</string>
+    <string name="diary_sleep_hours">%1$s h</string>
+    <string name="diary_sleep_score">Punteggio %1$d</string>
+    <string name="diary_sleep_none">Nessun sonno registrato stanotte.</string>
+    <string name="diary_upnext_title">Prossimamente</string>
+    <string name="diary_upnext_today">Oggi</string>
+    <string name="diary_upnext_tomorrow">Domani</string>
+    <string name="diary_upnext_check_overdue">%1$s: controllo scaduto</string>
+    <string name="diary_upnext_check_soon">%1$s: da prenotare</string>
+    <string name="diary_upnext_empty">Niente in programma. Imposta la settimana tipo con il tasto del calendario.</string>
+    <string name="diary_week_title">Settimana tipo</string>
+    <string name="diary_week_hint">Cosa fai di solito ogni giorno (corso, pesi, riposo). Lascia vuoto un giorno per saltarlo.</string>
 </resources>

@@ -67,6 +67,7 @@ class GymViewModel @Inject constructor(
     @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
+    private val calories = GymCalories(context)
     private val _uiState = MutableStateFlow(GymUiState())
     val uiState: StateFlow<GymUiState> = _uiState.asStateFlow()
 
@@ -114,9 +115,10 @@ class GymViewModel @Inject constructor(
                 val from = listOfNotNull(firstImport, today.minusDays(HEALTH_CONNECT_DAYS))
                     .max()
                     .coerceAtMost(today.minusDays(MIN_HEALTH_CONNECT_DAYS))
-                val workouts = activityRepository.loadWorkoutsWithMetrics(from, today)
+                val rules = SourceRulesPrefs.load(context)
+                val workouts = calories.fill(activityRepository.loadWorkoutsWithMetrics(from, today), rules, activityRepository)
                 withContext(Dispatchers.Default) {
-                    GymSessions.build(workouts, imported, rules = SourceRulesPrefs.load(context)) to imported.size
+                    GymSessions.build(workouts, imported, rules = rules) to imported.size
                 }
             }.onSuccess { (sessions, importedCount) ->
                 val trainer = runCatching { trainerStore.load() }.getOrDefault(TrainerData())

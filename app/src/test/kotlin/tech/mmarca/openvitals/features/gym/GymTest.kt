@@ -368,3 +368,47 @@ class GymInsightsTest {
         const val R_WHALE_TIMES = 2.0
     }
 }
+
+class DiaryTodayTest {
+
+    @Test
+    fun decimalsUseTheComma() {
+        assertEquals("12,8", 12.8.diaryDecimal())
+        assertEquals("32,5", (32_456.0 / 1000.0).diaryDecimal())
+    }
+
+    @Test
+    fun upNextJoinsPlanVisitsAndChecks() {
+        // Friday 4 December 2026.
+        val today = LocalDate.of(2026, 12, 4)
+        val health = HealthData(
+            visits = listOf(
+                HealthVisit("v1", LocalDate.of(2026, 12, 10), HealthType.DENTIST, provider = "Dr. Rossi"),
+                HealthVisit("v2", LocalDate.of(2027, 2, 1), HealthType.GP),
+                HealthVisit("old", LocalDate.of(2026, 1, 15), HealthType.HYGIENIST),
+            ),
+            checks = listOf(
+                HealthCheck("c1", HealthType.HYGIENIST, everyMonths = 6),
+                HealthCheck("c2", HealthType.DENTIST, everyMonths = 12),
+            ),
+        )
+        val items = UpNextList.build(WeekPlan.DEFAULT, health, today)
+        val planned = items.filterIsInstance<UpNext.Planned>()
+        // Friday, Saturday, Sunday from the usual week.
+        assertEquals(listOf("Corso", "Dinamico con trainer", "Pesi – Parte alta"), planned.map { it.text })
+        // The dentist on the 10th is listed; February is too far.
+        assertEquals(listOf("v1"), items.filterIsInstance<UpNext.Visit>().map { it.visit.id })
+        // Hygiene from January is overdue; the dentist check is already booked.
+        val checks = items.filterIsInstance<UpNext.Check>()
+        assertEquals(listOf(HealthType.HYGIENIST), checks.map { it.state.check.type })
+        // Dated items in order, checks at the end.
+        assertTrue(items.last() is UpNext.Check)
+    }
+
+    @Test
+    fun blankDaysAreSkipped() {
+        val plan = WeekPlan.DEFAULT.with(java.time.DayOfWeek.SATURDAY, "  ")
+        val items = UpNextList.build(plan, HealthData(), LocalDate.of(2026, 12, 4))
+        assertEquals(2, items.size)
+    }
+}

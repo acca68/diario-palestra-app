@@ -52,8 +52,8 @@ internal object DiaryReport {
             context.getString(
                 R.string.report_gym_summary,
                 inMonth.size,
-                String.format(locale, "%.1f", minutes / 60.0),
-                String.format(locale, "%.1f", volume / 1000.0),
+                (minutes / 60.0).diaryDecimal(),
+                (volume / 1000.0).diaryDecimal(),
                 kcal.roundToInt(),
             ),
         )

@@ -87,6 +87,7 @@ internal fun DiaryHome(
                 )
             }
         }
+        item { DiaryTodayPanel() }
         item { DiarySectionHeader(stringResource(R.string.diary_home_sections)) }
         item {
             TilePanel(diarySections.mapIndexed { index, (label, icon, _) -> DiaryTile(label, icon) { onOpen(index) } })

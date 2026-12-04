@@ -42,6 +42,10 @@ import tech.mmarca.openvitals.ui.components.OpenVitalsCard
 
 private val shortDate: DateTimeFormatter get() = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
 
+/** One decimal with a comma, as the rest of the diary writes numbers: 12,8. */
+internal fun Double.diaryDecimal(digits: Int = 1): String =
+    String.format(Locale.ROOT, "%.${digits}f", this).replace('.', ',')
+
 /** A thin rounded progress bar. */
 @Composable
 internal fun DiaryProgressBar(progress: Float, color: Color = MaterialTheme.colorScheme.primary, modifier: Modifier = Modifier) {
@@ -105,7 +109,7 @@ internal fun GymSummaryCard(period: GymPeriod, onSelect: (GymPeriod) -> Unit, su
             }
             GymInsights.comparison(summary.volumeKg)?.let { c ->
                 Text(
-                    stringResource(R.string.gym_lift_compare, String.format(Locale.getDefault(), "%.1f", c.times), stringResource(c.thing)),
+                    stringResource(R.string.gym_lift_compare, c.times.diaryDecimal(), stringResource(c.thing)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -114,9 +118,9 @@ internal fun GymSummaryCard(period: GymPeriod, onSelect: (GymPeriod) -> Unit, su
     }
 }
 
-private fun hours(minutes: Long): String = if (minutes <= 0) "—" else String.format(Locale.getDefault(), "%.1f", minutes / 60.0)
+private fun hours(minutes: Long): String = if (minutes <= 0) "—" else (minutes / 60.0).diaryDecimal()
 
-private fun tonnes(kg: Double): String = if (kg <= 0) "—" else String.format(Locale.getDefault(), "%.1f", kg / 1000.0)
+private fun tonnes(kg: Double): String = if (kg <= 0) "—" else (kg / 1000.0).diaryDecimal()
 
 @Composable
 private fun Figure(value: String, label: String, modifier: Modifier) {
@@ -206,7 +210,7 @@ internal fun GymChallengesCard(challenges: List<Challenge>) {
 }
 
 private fun number(v: Double): String =
-    if (v == Math.floor(v) && v < 10_000) v.toInt().toString() else String.format(Locale.getDefault(), "%.1f", v)
+    if (v == Math.floor(v) && v < 10_000) v.toInt().toString() else v.diaryDecimal()
 
 @Composable
 internal fun GymRecoveryCard(hints: List<RecoveryHint>) {
