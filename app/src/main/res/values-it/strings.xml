@@ -4312,13 +4312,7 @@
     <string name="gym_section_recovery">Da riprendere</string>
     <string name="gym_search_hint">Cerca per esercizio, titolo o data</string>
     <string name="gym_search_none">Nessuna seduta trovata.</string>
-    <string name="body_goals">Obiettivi</string>
-    <string name="body_goal_now">Adesso</string>
-    <string name="body_goal_target">Obiettivo</string>
-    <string name="body_goal_left">Mancano %1$s kg (partenza %2$s kg).</string>
     <string name="body_goal_reached">Obiettivo raggiunto!</string>
-    <string name="body_goal_fat">Grasso corporeo</string>
-    <string name="body_goal_fat_range">normale 10–20 %</string>
     <string name="accent_blue">Blu</string>
     <string name="accent_lime">Lime</string>
     <string name="accent_green">Verde</string>
@@ -4387,4 +4381,5 @@
     <string name="diary_upnext_empty">Niente in programma. Imposta la settimana tipo con il tasto del calendario.</string>
     <string name="diary_week_title">Settimana tipo</string>
     <string name="diary_week_hint">Cosa fai di solito ogni giorno (corso, pesi, riposo). Lascia vuoto un giorno per saltarlo.</string>
+    <string name="body_goal_short">Obiettivo %1$s kg · mancano %2$s kg</string>
 </resources>

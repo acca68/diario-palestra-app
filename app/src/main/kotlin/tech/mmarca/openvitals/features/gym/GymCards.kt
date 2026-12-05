@@ -134,7 +134,6 @@ private fun GymCalendarDay(
 ) {
     val colors = MaterialTheme.colorScheme
     val trained = sessions.isNotEmpty()
-    val soft = LocalDiaryStyle.current.soft
     val gym = sessions.any { !it.isClass }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -146,9 +145,7 @@ private fun GymCalendarDay(
     ) {
         var circle = Modifier.size(34.dp).clip(CircleShape)
         circle = when {
-            gym && soft -> circle.background(colors.primaryContainer)
             gym -> circle.background(colors.primary)
-            trained && soft -> circle.background(colors.surfaceVariant)
             trained -> circle.background(colors.primaryContainer)
             isToday -> circle.border(1.5.dp, colors.primary, CircleShape)
             else -> circle
@@ -161,9 +158,7 @@ private fun GymCalendarDay(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (trained || isToday) FontWeight.SemiBold else FontWeight.Normal,
                 color = when {
-                    gym && soft -> colors.onPrimaryContainer
                     gym -> colors.onPrimary
-                    trained && soft -> colors.onSurface
                     trained -> colors.onPrimaryContainer
                     isToday -> colors.primary
                     isFuture -> colors.onSurface.copy(alpha = 0.35f)
@@ -240,18 +235,27 @@ internal fun GymSessionCard(
                 )
             }
             session.exercises.forEach { exercise ->
-                Row {
-                    Text(
-                        text = exercise.name,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp),
-                    )
-                    Text(
-                        text = exercise.setsLabel(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.End,
-                    )
+                val label = exercise.setsLabel()
+                if (label.length <= SHORT_SETS_LABEL) {
+                    Row {
+                        Text(
+                            text = exercise.name,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                        )
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.End,
+                        )
+                    }
+                } else {
+                    // A long list of sets goes under the name, or it squeezes the name into a column.
+                    Column {
+                        Text(text = exercise.name, style = MaterialTheme.typography.bodyMedium)
+                        Text(text = label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
             if (onToggleTrainer != null && !session.isClass) {
@@ -270,7 +274,10 @@ internal fun GymSessionCard(
     }
 }
 
-private fun ImportedExercise.setsLabel(): String {
+/** Up to this many characters the sets fit beside the exercise name. */
+private const val SHORT_SETS_LABEL = 18
+
+internal fun ImportedExercise.setsLabel(): String {
     if (isCardio) {
         return sets.joinToString(", ") { set ->
             listOfNotNull(
@@ -279,13 +286,20 @@ private fun ImportedExercise.setsLabel(): String {
             ).joinToString(" · ")
         }
     }
-    val first = sets.firstOrNull() ?: return ""
-    val same = sets.all { it.kg == first.kg && it.reps == first.reps }
-    return if (same) {
-        "${sets.size}×${first.reps ?: "?"}" + (first.kg?.takeIf { it > 0 }?.let { " @ ${it.kg()} kg" } ?: "")
-    } else {
-        sets.joinToString(", ") { set ->
-            (set.kg?.takeIf { it > 0 }?.let { "${it.kg()}×" } ?: "") + (set.reps?.toString() ?: "?")
+    if (sets.isEmpty()) return ""
+    // Sets in a row with the same weight go together: "43 kg: 12, 10, 10, 10 · 4×10 @ 50 kg".
+    val groups = mutableListOf<MutableList<ImportedSet>>()
+    sets.forEach { set ->
+        val last = groups.lastOrNull()
+        if (last != null && last.first().kg == set.kg) last += set else groups += mutableListOf(set)
+    }
+    return groups.joinToString(" · ") { group ->
+        val kg = group.first().kg?.takeIf { it > 0 }?.kg()
+        val reps = group.map { it.reps?.toString() ?: "?" }
+        when {
+            reps.distinct().size == 1 -> "${group.size}×${reps.first()}" + (kg?.let { " @ $it kg" } ?: "")
+            kg != null -> "$kg kg: " + reps.joinToString(", ")
+            else -> reps.joinToString(", ")
         }
     }
 }

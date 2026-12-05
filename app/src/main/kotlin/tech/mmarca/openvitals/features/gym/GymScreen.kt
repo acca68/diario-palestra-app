@@ -99,7 +99,6 @@ fun GymScreen(viewModel: GymViewModel) {
         return
     }
 
-    val softStyle = LocalDiaryStyle.current.soft
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().widthIn(max = 920.dp),
@@ -139,8 +138,7 @@ fun GymScreen(viewModel: GymViewModel) {
                     }
                 }
             }
-            // In the soft styles the panel is on the home page already.
-            if (!softStyle) item { DiaryTodayPanel() }
+            item { DiaryTodayPanel() }
             item { DiarySectionHeader(stringResource(R.string.gym_section_summary)) }
             item { GymSummaryCard(state.period, viewModel::selectPeriod, state.summary) }
             item { DiarySectionHeader(stringResource(R.string.gym_section_streak)) }

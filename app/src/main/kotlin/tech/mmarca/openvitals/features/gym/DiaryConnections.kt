@@ -194,7 +194,7 @@ internal fun ConnectionsScreen(viewModel: ConnectionsViewModel, actions: Connect
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text(stringResource(R.string.connections_title), style = DiaryType.pastelTitle)
+            Text(stringResource(R.string.connections_title), style = DiaryType.title)
             Text(
                 stringResource(R.string.connections_intro),
                 style = MaterialTheme.typography.bodyMedium,

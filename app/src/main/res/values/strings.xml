@@ -4349,13 +4349,7 @@
     <string name="gym_section_recovery">Time to train again</string>
     <string name="gym_search_hint">Search by exercise, title or date</string>
     <string name="gym_search_none">No session found.</string>
-    <string name="body_goals">Goals</string>
-    <string name="body_goal_now">Now</string>
-    <string name="body_goal_target">Target</string>
-    <string name="body_goal_left">%1$s kg to go (started at %2$s kg).</string>
     <string name="body_goal_reached">Target reached!</string>
-    <string name="body_goal_fat">Body fat</string>
-    <string name="body_goal_fat_range">normal 10–20 %</string>
     <string name="accent_blue">Blue</string>
     <string name="accent_lime">Lime</string>
     <string name="accent_green">Green</string>
@@ -4424,4 +4418,5 @@
     <string name="diary_upnext_empty">Nothing planned. Set your usual week with the calendar button.</string>
     <string name="diary_week_title">Usual week</string>
     <string name="diary_week_hint">What you usually do each day (a class, weights, rest). Leave a day blank to skip it.</string>
+    <string name="body_goal_short">Target %1$s kg · %2$s kg to go</string>
 </resources>

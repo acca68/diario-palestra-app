@@ -29,13 +29,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import tech.mmarca.openvitals.R
 
-/** Diario Palestra: the "Aspetto" window: style, light or dark, and the accent of the blue style. */
+/** Diario Palestra: the "Aspetto" window: light or dark, and the accent colour. */
 @Composable
 internal fun DiaryAppearanceDialog(
-    style: DiaryStyle,
     mode: DiaryThemeMode,
     accent: DiaryAccent,
-    onStyle: (DiaryStyle) -> Unit,
     onMode: (DiaryThemeMode) -> Unit,
     onAccent: (DiaryAccent) -> Unit,
     onDismiss: () -> Unit,
@@ -45,16 +43,6 @@ internal fun DiaryAppearanceDialog(
         title = { Text(stringResource(R.string.appearance_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Label(R.string.appearance_style)
-                Chips(
-                    listOf(
-                        DiaryStyle.BLUE to R.string.diary_style_blue,
-                        DiaryStyle.PASTEL to R.string.diary_style_pastel,
-                        DiaryStyle.GLASS to R.string.diary_style_glass,
-                    ),
-                    style,
-                    onStyle,
-                )
                 Label(R.string.appearance_mode)
                 Chips(
                     listOf(
@@ -83,13 +71,6 @@ internal fun DiaryAppearanceDialog(
                             if (a == accent) Icon(Icons.Outlined.Check, contentDescription = stringResource(a.label), tint = Color.White)
                         }
                     }
-                }
-                if (style != DiaryStyle.BLUE) {
-                    Text(
-                        stringResource(R.string.appearance_accent_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
         },

@@ -53,17 +53,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tech.mmarca.openvitals.R
 
+/** The diary's parts, one tab each. */
+private val diaryTabs = listOf(
+    R.string.diario_tab_gym,
+    R.string.diario_tab_body,
+    R.string.diario_tab_trainer,
+    R.string.diario_tab_nutrition,
+    R.string.diario_tab_health,
+)
+
 /**
- * Diario Palestra: the personal diary, one part each for gym, body, trainer, nutritionist and
- * health. In the blue style the parts are tabs; in the pastel style a home page of tiles
- * opens each part on its own page.
+ * Diario Palestra: the personal diary, one tab each for gym, body, trainer, nutritionist and
+ * health; "Collegamenti" opens in place of the tabs.
  */
 @Composable
 fun DiarioScreen() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    // Soft styles: the open part, -1 for the home page, CONNECTIONS for "Collegamenti".
-    var section by rememberSaveable { mutableIntStateOf(-1) }
-    // Blue style: "Collegamenti" shown in place of the tabs.
+    // "Collegamenti" shown in place of the tabs.
     var blueConnections by rememberSaveable { mutableStateOf(false) }
     var showBackup by rememberSaveable { mutableStateOf(false) }
     var showAppearance by rememberSaveable { mutableStateOf(false) }
@@ -93,18 +99,14 @@ fun DiarioScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var themeMode by remember { mutableStateOf(DiaryThemePrefs.load(context)) }
-    var style by remember { mutableStateOf(DiaryThemePrefs.loadStyle(context)) }
     var accent by remember { mutableStateOf(DiaryThemePrefs.loadAccent(context)) }
-    val soft = style.soft
-    val shown = if (soft) section else tab
-    LaunchedEffect(shown) {
-        when (shown) {
+    LaunchedEffect(tab) {
+        when (tab) {
             0 -> gym.reloadTrainer()
             2 -> trainer.reload()
         }
     }
-    BackHandler(enabled = soft && section >= 0) { section = -1 }
-    BackHandler(enabled = !soft && blueConnections) { blueConnections = false }
+    BackHandler(enabled = blueConnections) { blueConnections = false }
 
     // Files written from "Collegamenti": the month's PDF report and the sessions as CSV.
     fun writeFile(uri: android.net.Uri, write: (java.io.OutputStream) -> Unit) {
@@ -136,17 +138,8 @@ fun DiarioScreen() {
 
     if (showAppearance) {
         DiaryAppearanceDialog(
-            style = style,
             mode = themeMode,
             accent = accent,
-            onStyle = { new ->
-                if (new != style) {
-                    if (new.soft && !style.soft) section = -1
-                    if (!new.soft && section in 0 until CONNECTIONS) tab = section
-                    style = new
-                    DiaryThemePrefs.saveStyle(context, new)
-                }
-            },
             onMode = { themeMode = it; DiaryThemePrefs.save(context, it) },
             onAccent = { accent = it; DiaryThemePrefs.saveAccent(context, it) },
             onDismiss = { showAppearance = false },
@@ -175,33 +168,8 @@ fun DiarioScreen() {
         }
     }
 
-    val tint = if (soft && section in diarySections.indices) diarySections[section].third else DiaryTint.home
-    DiaryTheme(themeMode, style, tint, accent) {
-        if (soft) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                if (section < 0) {
-                    DiaryHome(
-                        sessionsThisMonth = gymState.stats.sessionsThisMonth,
-                        latestWeight = bodyState.latest?.get(BodyField.WEIGHT),
-                        onOpen = { section = it },
-                        tools = listOf(
-                            DiaryTile(R.string.connections_title, Icons.Outlined.Hub) {
-                                connections.reload()
-                                section = CONNECTIONS
-                            },
-                            DiaryTile(R.string.diary_tile_report, Icons.Outlined.PictureAsPdf) { actions.exportPdf() },
-                            DiaryTile(R.string.diary_tile_backup, Icons.Outlined.SaveAlt) { showBackup = true },
-                            DiaryTile(R.string.appearance_title, Icons.Outlined.Palette) { showAppearance = true },
-                        ),
-                    )
-                } else {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        backTo(R.string.diary_home_back) { section = -1 }
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { part(section) }
-                    }
-                }
-            }
-        } else if (blueConnections) {
+    DiaryTheme(themeMode, accent) {
+        if (blueConnections) {
             Column(modifier = Modifier.fillMaxSize()) {
                 backTo(R.string.diary_home_back) { blueConnections = false }
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { part(CONNECTIONS) }
@@ -215,7 +183,7 @@ fun DiarioScreen() {
                         edgePadding = 8.dp,
                         containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     ) {
-                        diarySections.forEachIndexed { index, (title, _, _) ->
+                        diaryTabs.forEachIndexed { index, title ->
                             Tab(
                                 selected = tab == index,
                                 onClick = { tab = index },

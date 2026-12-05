@@ -66,32 +66,6 @@ internal fun DiaryProgressBar(progress: Float, color: Color = MaterialTheme.colo
     }
 }
 
-/**
- * A half-circle gauge: [value] between [min] and [max], with the [normal] band drawn in green
- * and the needle as a dot on the arc.
- */
-@Composable
-internal fun DiaryGauge(value: Double, min: Double, max: Double, normal: ClosedFloatingPointRange<Double>, modifier: Modifier = Modifier) {
-    val track = MaterialTheme.colorScheme.surfaceVariant
-    val band = Color(0xFF3FA66B)
-    val high = MaterialTheme.colorScheme.tertiary
-    val dot = MaterialTheme.colorScheme.onSurface
-    Canvas(modifier = modifier.fillMaxWidth().height(120.dp)) {
-        val stroke = 16.dp.toPx()
-        val diameter = minOf(size.width, size.height * 2) - stroke
-        val topLeft = Offset((size.width - diameter) / 2, stroke / 2)
-        val arc = Size(diameter, diameter)
-        fun angle(v: Double) = 180f + 180f * ((v.coerceIn(min, max) - min) / (max - min)).toFloat()
-        drawArc(track, 180f, 180f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
-        drawArc(band, angle(normal.start), angle(normal.endInclusive) - angle(normal.start), false, topLeft, arc, style = Stroke(stroke))
-        drawArc(high, angle(normal.endInclusive), 360f - angle(normal.endInclusive), false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
-        val a = Math.toRadians(angle(value).toDouble())
-        val r = diameter / 2
-        val center = Offset(topLeft.x + r, topLeft.y + r)
-        drawCircle(dot, radius = stroke * 0.55f, center = Offset(center.x + (r * kotlin.math.cos(a)).toFloat(), center.y + (r * kotlin.math.sin(a)).toFloat()))
-    }
-}
-
 @Composable
 internal fun GymSummaryCard(period: GymPeriod, onSelect: (GymPeriod) -> Unit, summary: GymSummary) {
     OpenVitalsCard(modifier = Modifier.fillMaxWidth()) {

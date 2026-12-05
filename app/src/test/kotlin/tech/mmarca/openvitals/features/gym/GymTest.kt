@@ -412,3 +412,14 @@ class DiaryTodayTest {
         assertEquals(2, items.size)
     }
 }
+
+class SetsLabelTest {
+
+    @Test
+    fun setsWithTheSameWeightGoTogether() {
+        val sets = listOf(ImportedSet(43.0, 12)) + List(3) { ImportedSet(43.0, 10) } + List(4) { ImportedSet(50.0, 10) }
+        assertEquals("43 kg: 12, 10, 10, 10 · 4×10 @ 50 kg", ImportedExercise("Adduzione", sets).setsLabel())
+        assertEquals("3×10 @ 150 kg", ImportedExercise("Leg press", List(3) { ImportedSet(150.0, 10) }).setsLabel())
+        assertEquals("3×12", ImportedExercise("Crunch", List(3) { ImportedSet(reps = 12) }).setsLabel())
+    }
+}
