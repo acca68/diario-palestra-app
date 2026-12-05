@@ -32,8 +32,6 @@ import java.time.LocalDate
 import tech.mmarca.openvitals.R
 import tech.mmarca.openvitals.core.presentation.DateTimeFormatterProvider
 import tech.mmarca.openvitals.core.presentation.UnitFormatter
-import tech.mmarca.openvitals.features.achievements.AchievementsScreen
-import tech.mmarca.openvitals.features.achievements.AchievementsViewModel
 import tech.mmarca.openvitals.features.activity.ActivityDetailScreen
 import tech.mmarca.openvitals.features.activity.ActivityDetailViewModel
 import tech.mmarca.openvitals.features.activity.ActivityOverviewViewModel
@@ -317,18 +315,6 @@ fun AppNavigation(
                     Icon(
                         imageVector = Icons.Outlined.FitnessCenter,
                         contentDescription = stringResource(R.string.cd_gym),
-                    )
-                }
-                OpenVitalsIconButton(
-                    onClick = {
-                        navController.navigate(Screen.Achievements.route) {
-                            launchSingleTop = true
-                        }
-                    },
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.WorkspacePremium,
-                        contentDescription = stringResource(R.string.cd_achievements),
                     )
                 }
                 OpenVitalsIconButton(
@@ -741,15 +727,6 @@ fun AppNavigation(
 
             composable(Screen.Gym.route) {
                 tech.mmarca.openvitals.features.gym.DiarioScreen()
-            }
-
-            composable(Screen.Achievements.route) {
-                val achievementsViewModel = hiltViewModel<AchievementsViewModel>()
-                AchievementsScreen(
-                    viewModel = achievementsViewModel,
-                    unitFormatter = unitFormatter,
-                    dateTimeFormatterProvider = dateTimeFormatterProvider,
-                )
             }
 
             settingsRoutes(
