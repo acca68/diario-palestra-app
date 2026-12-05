@@ -307,6 +307,12 @@ dependencies {
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    // Diario Palestra: no longer used (medical card scanner removed), but kept so the
+    // dependency lock file still matches.
+    implementation(libs.zxing.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
 
     // Background work
     implementation(libs.androidx.work.runtime.ktx)
