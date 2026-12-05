@@ -585,9 +585,8 @@ fun AppNavigation(
                     onOpenStressDetails = { date ->
                         navController.navigate(Screen.StressDetails.createRoute(date.toString()))
                     },
-                    onEditHydrationEntry = { entryId ->
-                        navController.navigate(Screen.HydrationEntryEdit.createRoute(entryId))
-                    },
+                    // The hydration editor is gone in Diario Palestra: a drink entry opens nothing.
+                    onEditHydrationEntry = { _ -> },
                     onEditNutritionEntry = { entryId ->
                         navController.navigate(Screen.NutritionEntryEdit.createRoute(entryId))
                     },
@@ -639,9 +638,8 @@ fun AppNavigation(
                     onEditNutritionEntry = { entryId ->
                         navController.navigate(Screen.NutritionEntryEdit.createRoute(entryId))
                     },
-                    onEditHydrationEntry = { entryId ->
-                        navController.navigate(Screen.HydrationEntryEdit.createRoute(entryId))
-                    },
+                    // The hydration editor is gone in Diario Palestra: a drink entry opens nothing.
+                    onEditHydrationEntry = { _ -> },
                 )
             }
 
