@@ -725,7 +725,9 @@ fun DashboardWidgetId.homeMetricTitleRes(): Int = when (this) {
 fun homeMetricWidgetCatalog(): List<DashboardWidgetId> =
     DashboardWidgetId.entries.filterNot {
         it == DashboardWidgetId.CARDIO_LOAD || it == DashboardWidgetId.CAFFEINE || it == DashboardWidgetId.CYCLE ||
-            it == DashboardWidgetId.MEDICAL_RECORDS
+            it == DashboardWidgetId.MEDICAL_RECORDS ||
+            // Diario Palestra removed these sections.
+            it == DashboardWidgetId.HYDRATION || it == DashboardWidgetId.MINDFULNESS || it == DashboardWidgetId.WATCH
     }
 
 private fun String?.toDashboardWidgetIdOrNull(): DashboardWidgetId? =
