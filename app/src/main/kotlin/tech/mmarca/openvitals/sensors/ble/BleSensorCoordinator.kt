@@ -40,9 +40,6 @@ import tech.mmarca.openvitals.devices.core.DeviceClassification
 import tech.mmarca.openvitals.devices.core.DeviceClassifier
 import tech.mmarca.openvitals.devices.core.DeviceScanClassifier
 import tech.mmarca.openvitals.devices.core.classifyDevice
-import tech.mmarca.openvitals.devices.garmin.GarminDeviceClassifier
-import tech.mmarca.openvitals.devices.garmin.GarminScanClassifier
-import tech.mmarca.openvitals.devices.wearos.WearOsDeviceClassifier
 import tech.mmarca.openvitals.domain.model.BleConnectionStatus
 import tech.mmarca.openvitals.domain.model.BleDeviceConnectionStatus
 import tech.mmarca.openvitals.domain.model.BleDiscoveredDevice
@@ -95,11 +92,9 @@ class BleSensorCoordinator @Inject constructor(
     private val scanResults = ConcurrentHashMap<String, BleDiscoveredDevice>()
 
     /** Per-integration classifiers: scan-time evidence, and the `(integration, kind)` verdict. */
-    private val scanClassifiers: List<DeviceScanClassifier> = listOf(GarminScanClassifier())
-    private val deviceClassifiers: List<DeviceClassifier> = listOf(
-        GarminDeviceClassifier(),
-        WearOsDeviceClassifier(),
-    )
+    // Diario Palestra: the watch integrations are gone, so only plain BLE sensors remain.
+    private val scanClassifiers: List<DeviceScanClassifier> = emptyList()
+    private val deviceClassifiers: List<DeviceClassifier> = emptyList()
     private var metricsTimeoutTickerScheduled = false
     private val metricsTimeoutTicker = object : Runnable {
         override fun run() = synchronized(stateLock) {

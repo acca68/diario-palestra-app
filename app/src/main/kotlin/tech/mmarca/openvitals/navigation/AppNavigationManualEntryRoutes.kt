@@ -17,13 +17,8 @@ import tech.mmarca.openvitals.features.manualentry.activity.ActivityEntryScreen
 import tech.mmarca.openvitals.features.manualentry.activity.ActivityEntryViewModel
 import tech.mmarca.openvitals.features.manualentry.body.BodyMeasurementEntryScreen
 import tech.mmarca.openvitals.features.manualentry.body.BodyMeasurementEntryViewModel
-import tech.mmarca.openvitals.features.manualentry.cycle.CycleEntryChooserScreen
-import tech.mmarca.openvitals.features.manualentry.cycle.CycleEntryScreen
-import tech.mmarca.openvitals.features.manualentry.cycle.CycleEntryViewModel
 import tech.mmarca.openvitals.features.manualentry.food.FoodEntryScreen
 import tech.mmarca.openvitals.features.manualentry.food.FoodEntryViewModel
-import tech.mmarca.openvitals.features.manualentry.hydration.HydrationEntryScreen
-import tech.mmarca.openvitals.features.manualentry.hydration.HydrationEntryViewModel
 import tech.mmarca.openvitals.features.manualentry.mindfulness.MindfulnessEntryScreen
 import tech.mmarca.openvitals.features.manualentry.mindfulness.MindfulnessEntryViewModel
 import tech.mmarca.openvitals.features.manualentry.nutrition.NutritionEntryScreen
@@ -122,40 +117,6 @@ internal fun NavGraphBuilder.manualEntryRoutes(
                 navController.popBackStack()
             },
             onClose = { navController.popBackStack() },
-        )
-    }
-
-    composable(Screen.HydrationEntry.route) {
-        val hydrationViewModel = hiltViewModel<HydrationEntryViewModel>()
-        HydrationEntryScreen(
-            viewModel = hydrationViewModel,
-            unitFormatter = unitFormatter,
-            onEntrySaved = onEntrySaved,
-        )
-    }
-
-    composable(
-        route = Screen.HydrationEntryLogDrink.route,
-        arguments = listOf(navArgument(HYDRATION_DRINK_ID_ARG) { type = NavType.StringType }),
-    ) { backStackEntry ->
-        val hydrationViewModel = hiltViewModel<HydrationEntryViewModel>()
-        HydrationEntryScreen(
-            viewModel = hydrationViewModel,
-            unitFormatter = unitFormatter,
-            initialLogDrinkId = backStackEntry.arguments?.getString(HYDRATION_DRINK_ID_ARG),
-            onEntrySaved = onEntrySavedAndPopBack,
-        )
-    }
-
-    composable(
-        route = Screen.HydrationEntryEdit.route,
-        arguments = listOf(navArgument(HYDRATION_ENTRY_ID_ARG) { type = NavType.StringType }),
-    ) {
-        val hydrationViewModel = hiltViewModel<HydrationEntryViewModel>()
-        HydrationEntryScreen(
-            viewModel = hydrationViewModel,
-            unitFormatter = unitFormatter,
-            onEntrySaved = onEntrySavedAndPopBack,
         )
     }
 
@@ -268,31 +229,6 @@ internal fun NavGraphBuilder.manualEntryRoutes(
         MindfulnessEntryScreen(
             viewModel = mindfulnessEntryViewModel,
             onEntrySaved = onEntrySavedAndPopBack,
-        )
-    }
-
-    // What to log. A card opens the day log on one section; the full log stays one tap away.
-    composable(Screen.CycleEntryChooser.route) {
-        CycleEntryChooserScreen(
-            onChoose = { section -> navController.navigate(Screen.CycleEntry.createRoute(section = section.routeValue)) },
-            onOpenFullDayLog = { navController.navigate(Screen.CycleEntry.createRoute()) },
-        )
-    }
-
-    // A day log is one save per day, so the route returns to the caller once it lands.
-    composable(
-        route = Screen.CycleEntry.route + CYCLE_ENTRY_QUERY_PATTERN,
-        arguments = listOf(
-            navArgument(CYCLE_ENTRY_DATE_ARG) { type = NavType.StringType; nullable = true; defaultValue = null },
-            navArgument(CYCLE_ENTRY_SECTION_ARG) { type = NavType.StringType; nullable = true; defaultValue = null },
-        ),
-    ) {
-        val cycleEntryViewModel = hiltViewModel<CycleEntryViewModel>()
-        CycleEntryScreen(
-            viewModel = cycleEntryViewModel,
-            unitFormatter = unitFormatter,
-            onEntrySaved = onEntrySavedAndPopBack,
-            onLeave = { navController.popBackStack() },
         )
     }
 

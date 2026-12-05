@@ -21,9 +21,6 @@ internal val HomeWidgetReceivers: List<Class<*>> = listOf(
     HomeDailyReadinessWidgetReceiver::class.java,
     HomeBodyEnergyWidgetReceiver::class.java,
     HomeTodayVitalsWidgetReceiver::class.java,
-    HomeCycleWidgetReceiver::class.java,
-    HomeQuickBeverageWidgetReceiver::class.java,
-    HomeQuickBeverageOneTapWidgetReceiver::class.java,
 )
 
 /** One tile's in-process refresh, per receiver. A test holds this to [HomeWidgetReceivers]. */
@@ -32,9 +29,6 @@ internal val HomeWidgetRefreshers: Map<Class<*>, suspend (Context, Int) -> Unit>
     HomeDailyReadinessWidgetReceiver::class.java to { context, id -> refreshDailyReadinessWidget(context, id) },
     HomeBodyEnergyWidgetReceiver::class.java to { context, id -> refreshBodyEnergyWidget(context, id) },
     HomeTodayVitalsWidgetReceiver::class.java to { context, id -> refreshTodayVitalsWidget(context, id) },
-    HomeCycleWidgetReceiver::class.java to { context, id -> refreshHomeCycleWidget(context, id) },
-    HomeQuickBeverageWidgetReceiver::class.java to { context, id -> refreshHomeQuickBeverageWidget(context, id) },
-    HomeQuickBeverageOneTapWidgetReceiver::class.java to { context, id -> refreshHomeQuickBeverageWidget(context, id) },
 )
 
 /** Receivers whose tile comes from a Health Connect read. The beverage tiles come from preferences. */
@@ -43,7 +37,6 @@ internal val HealthConnectBackedWidgetReceivers: Set<Class<*>> = setOf(
     HomeDailyReadinessWidgetReceiver::class.java,
     HomeBodyEnergyWidgetReceiver::class.java,
     HomeTodayVitalsWidgetReceiver::class.java,
-    HomeCycleWidgetReceiver::class.java,
 )
 
 /**

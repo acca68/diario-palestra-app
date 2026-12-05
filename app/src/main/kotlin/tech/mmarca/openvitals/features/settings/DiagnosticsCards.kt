@@ -27,61 +27,6 @@ import tech.mmarca.openvitals.ui.components.OpenVitalsCard
 import tech.mmarca.openvitals.ui.components.OpenVitalsOutlinedButton
 import tech.mmarca.openvitals.ui.theme.Spacing
 
-/** Diagnostics: fires the hydration reminder immediately, as a scheduled fire would. */
-@Composable
-internal fun ReminderTestCard(
-    onShowTestReminder: () -> Unit,
-    modifier: Modifier = Modifier,
-    onShowTestCycleReminder: () -> Unit = {},
-) {
-    OpenVitalsCard(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Icon(
-                    imageVector = Icons.Outlined.NotificationsActive,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .padding(top = 2.dp)
-                        .size(20.dp),
-                )
-                Column(
-                    modifier = Modifier
-                        .padding(start = 12.dp)
-                        .weight(1f),
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_reminder_test_title),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_reminder_test_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-            }
-            OpenVitalsOutlinedButton(
-                onClick = onShowTestReminder,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp),
-            ) {
-                Text(stringResource(R.string.settings_reminder_test_show_hydration))
-            }
-            OpenVitalsOutlinedButton(
-                onClick = onShowTestCycleReminder,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = Spacing.sm),
-            ) {
-                Text(stringResource(R.string.settings_reminder_test_show_cycle))
-            }
-        }
-    }
-}
-
 /** Diagnostics: which apps contributed heart-rate and sleep records over the last week. */
 @Composable
 internal fun HealthConnectSourcesCard(

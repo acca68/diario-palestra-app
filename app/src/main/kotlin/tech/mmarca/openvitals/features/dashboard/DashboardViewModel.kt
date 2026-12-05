@@ -5,8 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import tech.mmarca.openvitals.R
-import tech.mmarca.openvitals.devices.garmin.GarminRealtimeState
-import tech.mmarca.openvitals.devices.garmin.GarminRealtimeStore
 import tech.mmarca.openvitals.domain.insights.MetricDailyGoalKey
 import tech.mmarca.openvitals.core.period.DatePeriod
 import tech.mmarca.openvitals.core.period.TimeRange
@@ -41,7 +39,6 @@ import tech.mmarca.openvitals.data.sync.BodyEnergyChainSyncService
 import tech.mmarca.openvitals.data.sync.HistorySyncScheduler
 import tech.mmarca.openvitals.features.homewidgets.HomeWidgetRefreshScheduler
 import java.time.LocalDate
-import tech.mmarca.openvitals.features.watches.DeviceSyncController
 import tech.mmarca.openvitals.healthconnect.HealthConnectFeature
 import tech.mmarca.openvitals.healthconnect.withHealthConnectReadOutcome
 import tech.mmarca.openvitals.sensors.ble.BleSensorCoordinator
@@ -155,8 +152,6 @@ class DashboardViewModel @Inject constructor(
     private val bleDeviceRepository: BleDeviceRepository? = null,
     private val bleSensorCoordinator: BleSensorCoordinator? = null,
     private val historySyncScheduler: HistorySyncScheduler? = null,
-    private val deviceSyncController: DeviceSyncController? = null,
-    private val garminRealtimeStore: GarminRealtimeStore? = null,
     private val homeWidgetRefreshScheduler: HomeWidgetRefreshScheduler? = null,
     private val chainSyncService: BodyEnergyChainSyncService? = null,
     private val medicalRecords: MedicalRecordsRepository? = null,
@@ -264,15 +259,9 @@ class DashboardViewModel @Inject constructor(
             }
         }
         // The watch tile is device state, not day data; nothing else rebuilds it.
-        val syncStates = deviceSyncController?.state?.map { it.syncingDeviceId } ?: flowOf(null)
-        val liveReadings = garminRealtimeStore?.readings ?: flowOf(GarminRealtimeState())
         viewModelScope.launch {
-            combine(
-                deviceRepository.devicesFlow,
-                syncStates,
-                liveReadings,
-            ) { devices, syncingDeviceId, live ->
-                devices.toWatchWidgetDisplay(syncingDeviceId = syncingDeviceId, live = live)
+            deviceRepository.devicesFlow.map { devices ->
+                devices.toWatchWidgetDisplay()
             }
                 .distinctUntilChanged()
                 .collect { watch ->
@@ -286,11 +275,7 @@ class DashboardViewModel @Inject constructor(
 
     /** Syncs the watch the tile shows. A no-op while any sync runs. */
     fun syncWatchNow() {
-        val deviceId = _uiState.value.watch?.deviceId ?: return
-        deviceSyncController?.syncDevice(
-            deviceId,
-            listenAfter = DeviceSyncController.MANUAL_SYNC_LINGER,
-        )
+        // The app's own watch sync is gone in Diario Palestra: Garmin Connect syncs the watch.
     }
 
     fun deleteActivityEntry(entryId: String) {
@@ -760,10 +745,7 @@ class DashboardViewModel @Inject constructor(
             bodyEnergySetupCompleted = prefs.bodyEnergyCalibration().setupCompleted,
             // From the registry, not ui state: a display built before the device
             // flow's first emission would drop the tile.
-            watch = bleDeviceRepository?.devices?.toWatchWidgetDisplay(
-                syncingDeviceId = deviceSyncController?.state?.value?.syncingDeviceId,
-                live = garminRealtimeStore?.readings?.value ?: GarminRealtimeState(),
-            ),
+            watch = bleDeviceRepository?.devices?.toWatchWidgetDisplay(),
             // Only edit mode shows unsupported metrics, in the add tray.
             includeUnsupported = _uiState.value.isEditingDashboard,
             medicalRecordsAvailable = medicalRecords?.isAvailable() == true,

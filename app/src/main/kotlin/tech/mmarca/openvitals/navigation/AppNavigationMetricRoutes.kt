@@ -42,20 +42,12 @@ import tech.mmarca.openvitals.features.body.WeightScreen
 import tech.mmarca.openvitals.features.bodyenergy.BodyEnergyDetailsScreen
 import tech.mmarca.openvitals.features.readiness.DailyReadinessViewModel
 import tech.mmarca.openvitals.features.bodyenergy.BodyEnergyViewModel
-import tech.mmarca.openvitals.features.caffeine.CaffeineScreen
-import tech.mmarca.openvitals.features.caffeine.CaffeineViewModel
-import tech.mmarca.openvitals.features.cycle.CycleScreen
-import tech.mmarca.openvitals.features.cycle.CycleViewModel
 import tech.mmarca.openvitals.features.dashboard.DashboardWidgetId
 import tech.mmarca.openvitals.features.heart.AverageHeartRateScreen
 import tech.mmarca.openvitals.features.heart.HeartMetric
 import tech.mmarca.openvitals.features.heart.HeartViewModel
 import tech.mmarca.openvitals.features.heart.HrvScreen
 import tech.mmarca.openvitals.features.heart.RestingHeartRateScreen
-import tech.mmarca.openvitals.features.hydration.HydrationScreen
-import tech.mmarca.openvitals.features.hydration.HydrationViewModel
-import tech.mmarca.openvitals.features.mindfulness.MindfulnessScreen
-import tech.mmarca.openvitals.features.mindfulness.MindfulnessViewModel
 import tech.mmarca.openvitals.features.nutrition.CaloriesInScreen
 import tech.mmarca.openvitals.features.nutrition.CarbsScreen
 import tech.mmarca.openvitals.features.nutrition.FatScreen
@@ -192,45 +184,6 @@ internal fun MetricRouteContent(
                 onOpenStressDetails = onOpenStressDetails,
             )
         }
-        MetricRouteDestination.Hydration -> {
-            val hydrationViewModel = hiltViewModel<HydrationViewModel>()
-            // No section-edit affordance: the hydration app bar has only the add-drink shortcut.
-            HydrationScreen(
-                viewModel = hydrationViewModel,
-                unitFormatter = unitFormatter,
-                dateTimeFormatterProvider = dateTimeFormatterProvider,
-                onEditHydrationEntry = onEditHydrationEntry,
-            )
-        }
-        MetricRouteDestination.Caffeine -> {
-            val caffeineViewModel = hiltViewModel<CaffeineViewModel>()
-            CaffeineScreen(
-                viewModel = caffeineViewModel,
-                unitFormatter = unitFormatter,
-                dateTimeFormatterProvider = dateTimeFormatterProvider,
-                onOpenDrink = onOpenCaffeineDrink,
-            )
-        }
-        MetricRouteDestination.Mindfulness -> {
-            val mindfulnessViewModel = hiltViewModel<MindfulnessViewModel>()
-            MindfulnessScreen(
-                viewModel = mindfulnessViewModel,
-                unitFormatter = unitFormatter,
-                dateTimeFormatterProvider = dateTimeFormatterProvider,
-                onEditMindfulnessSession = onEditMindfulnessSession,
-            )
-        }
-        MetricRouteDestination.Cycle -> {
-            val cycleViewModel = hiltViewModel<CycleViewModel>()
-            CycleScreen(
-                viewModel = cycleViewModel,
-                unitFormatter = unitFormatter,
-                dateTimeFormatterProvider = dateTimeFormatterProvider,
-                onLogCycleEntry = onLogCycleEntry,
-                onChooseCycleEntry = onChooseCycleEntry,
-                onOpenCycleSettings = onOpenCycleSettings,
-            )
-        }
         MetricRouteDestination.CardioLoad -> {
             val activityOverviewViewModel = hiltViewModel<ActivityOverviewViewModel>()
             CardioLoadDetailScreen(
@@ -257,10 +210,6 @@ internal sealed interface MetricRouteDestination {
     data object Activities : MetricRouteDestination
     data object Sleep : MetricRouteDestination
     data object BodyEnergy : MetricRouteDestination
-    data object Hydration : MetricRouteDestination
-    data object Caffeine : MetricRouteDestination
-    data object Mindfulness : MetricRouteDestination
-    data object Cycle : MetricRouteDestination
     data object CardioLoad : MetricRouteDestination
     data object Unknown : MetricRouteDestination
 }
@@ -278,10 +227,6 @@ internal fun metricRouteDestinationFor(metricId: DashboardWidgetId?): MetricRout
         DashboardWidgetId.WORKOUT -> MetricRouteDestination.Activities
         DashboardWidgetId.SLEEP -> MetricRouteDestination.Sleep
         DashboardWidgetId.BODY_ENERGY -> MetricRouteDestination.BodyEnergy
-        DashboardWidgetId.HYDRATION -> MetricRouteDestination.Hydration
-        DashboardWidgetId.CAFFEINE -> MetricRouteDestination.Caffeine
-        DashboardWidgetId.MINDFULNESS -> MetricRouteDestination.Mindfulness
-        DashboardWidgetId.CYCLE -> MetricRouteDestination.Cycle
         DashboardWidgetId.WEEKLY_CARDIO_LOAD,
         DashboardWidgetId.CARDIO_LOAD -> MetricRouteDestination.CardioLoad
         else -> MetricRouteDestination.Unknown
@@ -533,8 +478,6 @@ internal fun dashboardTileDestination(
     DashboardWidgetId.WEEKLY_CARDIO_LOAD,
     DashboardWidgetId.CARDIO_LOAD -> CardioLoadDetailRoute.withSelectedDay(selectedDate)
     // Device state: opens the watches list, and carries no day.
-    DashboardWidgetId.WATCH -> Screen.SettingsWatches.route
-    DashboardWidgetId.MEDICAL_RECORDS -> Screen.MedicalRecords.route
     else -> Screen.Metric.createRoute(metricId.name).withSelectedDay(selectedDate)
 }
 

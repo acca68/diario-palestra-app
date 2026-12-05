@@ -38,7 +38,6 @@ import tech.mmarca.openvitals.navigation.AppNavigation
 import tech.mmarca.openvitals.navigation.ExternalRouteImportRequest
 import tech.mmarca.openvitals.navigation.EXTRA_OPENVITALS_ROUTE
 import java.time.LocalDate
-import tech.mmarca.openvitals.devices.core.pairing.CompanionDevicePairing
 import tech.mmarca.openvitals.navigation.Screen
 import tech.mmarca.openvitals.ui.theme.OpenVitalsTheme
 import java.util.Locale
@@ -52,7 +51,6 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var healthRepository: HealthRepository
     @Inject lateinit var unitFormatter: UnitFormatter
     @Inject lateinit var dateTimeFormatterProvider: DateTimeFormatterProvider
-    @Inject lateinit var companionDevicePairing: CompanionDevicePairing
 
     private var nextRouteImportRequestId = 0L
     private var routeImportRequest by mutableStateOf<ExternalRouteImportRequest?>(null)
@@ -65,9 +63,6 @@ class MainActivity : AppCompatActivity() {
             return
         }
         enableEdgeToEdge()
-        // The companion association dialog needs an Activity launcher. Nothing attached one
-        // after the native rewrite, so no new watch was ever associated.
-        companionDevicePairing.attachToActivity(this)
         // A recreated Activity (rotation, language change, process restore) still holds the
         // launch intent, and its back stack comes back on its own. Applying the intent again
         // pushed a second copy of a widget's screen, and re-ran a file import over the user's
@@ -163,11 +158,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onDestroy() {
-        companionDevicePairing.detachFromActivity(this)
-        super.onDestroy()
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -200,7 +190,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateExternalNavigationRoute(intent: Intent?) {
-        externalNavigationRoute = intent?.openVitalsRoute() ?: intent?.sendPointRoute()
+        // Places shared from other apps went to the watch; that link is gone in Diario Palestra.
+        externalNavigationRoute = intent?.openVitalsRoute()
     }
 }
 
@@ -264,15 +255,7 @@ private const val LegacyDailyReadinessRoute = "daily_readiness"
 internal fun isSupportedOpenVitalsRoute(route: String): Boolean {
     if (route == Screen.Dashboard.route) return true
     if (route == Screen.ActivityEntry.createRoute()) return true
-    if (route == Screen.HydrationEntry.route) return true
     if (route == Screen.FoodEntry.route) return true
-    // The cycle widget asks what to log today; a dated route would go stale after midnight.
-    // Widgets drawn before the chooser existed still carry the day-log route.
-    if (route == Screen.CycleEntryChooser.route || route == Screen.CycleEntry.route) return true
-    val hydrationDrinkLogPrefix = "manual_entry/hydration/log/"
-    if (route.startsWith(hydrationDrinkLogPrefix)) {
-        return Uri.decode(route.removePrefix(hydrationDrinkLogPrefix)).isNotBlank()
-    }
     val bodyEnergyPrefix = "daily_readiness/body_energy/"
     if (route.startsWith(bodyEnergyPrefix)) {
         // Parsed strictly: a lenient parse rolls `2026-13-45` into 2027.

@@ -44,8 +44,6 @@ import tech.mmarca.openvitals.features.activity.CaloriesViewModel
 import tech.mmarca.openvitals.features.activity.CardioLoadDetailScreen
 import tech.mmarca.openvitals.features.bodyenergy.BodyEnergyDetailsScreen
 import tech.mmarca.openvitals.features.bodyenergy.BodyEnergyViewModel
-import tech.mmarca.openvitals.features.caffeine.CaffeineDrinkScreen
-import tech.mmarca.openvitals.features.caffeine.CaffeineViewModel
 import tech.mmarca.openvitals.features.dashboard.DashboardScreen
 import tech.mmarca.openvitals.features.dashboard.DashboardViewModel
 import tech.mmarca.openvitals.features.dashboard.DashboardWidgetId
@@ -618,22 +616,6 @@ fun AppNavigation(
             }
 
             composable(
-                route = Screen.CaffeineDrink.route + SELECTED_DAY_QUERY_PATTERN,
-                arguments = listOf(
-                    navArgument(CAFFEINE_ENTRY_ID_ARG) { type = NavType.StringType },
-                    navArgument(SELECTED_DAY_ARG) { type = NavType.StringType; nullable = true; defaultValue = null },
-                ),
-            ) { backStackEntry ->
-                val caffeineViewModel = hiltViewModel<CaffeineViewModel>()
-                CaffeineDrinkScreen(
-                    viewModel = caffeineViewModel,
-                    entryId = backStackEntry.arguments?.getString(CAFFEINE_ENTRY_ID_ARG).orEmpty(),
-                    unitFormatter = unitFormatter,
-                    dateTimeFormatterProvider = dateTimeFormatterProvider,
-                )
-            }
-
-            composable(
                 route = Screen.Calories.route + SELECTED_DAY_QUERY_PATTERN,
                 arguments = listOf(navArgument(SELECTED_DAY_ARG) { type = NavType.StringType; nullable = true; defaultValue = null }),
             ) {
@@ -772,10 +754,6 @@ fun AppNavigation(
                 )
             }
 
-            watchRoutes(
-                navController = navController,
-            )
-
             settingsRoutes(
                 navController = navController,
                 onImportRouteFile = { uri ->
@@ -792,7 +770,6 @@ fun AppNavigation(
                 },
                 onRouteFilesImported = ::markDashboardDirty,
             )
-            medicalRecordsRoutes(navController, dateTimeFormatterProvider)
         }
     }
     HealthConnectNewPermissionsPrompt()

@@ -45,14 +45,6 @@ internal fun LazyListScope.settingsScreenContent(
                 }
                 item { SettingsCardSpacer() }
                 item {
-                    ReminderTestCard(
-                        onShowTestReminder = viewModel::showTestHydrationReminder,
-                        onShowTestCycleReminder = viewModel::showTestCycleReminder,
-                        modifier = Modifier.padding(horizontal = LayoutMetrics.screenGutter),
-                    )
-                }
-                item { SettingsCardSpacer() }
-                item {
                     HealthConnectSourcesCard(
                         sources = state.healthConnectSources,
                         modifier = Modifier.padding(horizontal = LayoutMetrics.screenGutter),
@@ -79,6 +71,16 @@ internal fun LazyListScope.settingsScreenContent(
 private fun LazyListScope.settingsRootCards(actions: SettingsScreenActions) {
     SettingsSection.entries
         .filter { BuildConfig.OPENVITALS_DIAGNOSTICS || it != SettingsSection.DEBUG_DIAGNOSTICS }
+        // Diario Palestra removed the watch, scale, cycle, import and phone-sync sections.
+        .filter {
+            it !in setOf(
+                SettingsSection.WATCHES,
+                SettingsSection.SCALES,
+                SettingsSection.CYCLE,
+                SettingsSection.DATA_IMPORT,
+                SettingsSection.DEVICE_SYNC,
+            )
+        }
         .forEach { settingsSection ->
             item {
                 SettingsCategoryCard(

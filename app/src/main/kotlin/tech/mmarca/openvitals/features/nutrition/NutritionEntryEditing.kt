@@ -3,7 +3,6 @@ package tech.mmarca.openvitals.features.nutrition
 import tech.mmarca.openvitals.domain.model.LegacyOpenVitalsCarbsEntryName
 import tech.mmarca.openvitals.domain.model.NutritionEntry
 import tech.mmarca.openvitals.domain.model.OpenVitalsManualNutritionClientRecordPrefix
-import tech.mmarca.openvitals.features.manualentry.hydration.pairedHydrationClientRecordIdOrNull
 
 /** Where an entry in the nutrition list is edited. */
 enum class NutritionEntryEditKind {
@@ -35,3 +34,10 @@ sealed interface NutritionEditTarget {
 
     data class Drink(val hydrationRecordId: String) : NutritionEditTarget
 }
+
+/** A nutrition entry written next to a drink carries the drink's record id after this prefix. */
+private const val OpenVitalsPairedHydrationNutritionPrefix = "openvitals_hydration_nutrition_"
+
+internal fun String.pairedHydrationClientRecordIdOrNull(): String? =
+    takeIf { it.startsWith(OpenVitalsPairedHydrationNutritionPrefix) }
+        ?.removePrefix(OpenVitalsPairedHydrationNutritionPrefix)

@@ -7,22 +7,15 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import tech.mmarca.openvitals.BuildConfig
-import tech.mmarca.openvitals.features.devicesync.DeviceSyncScreen
-import tech.mmarca.openvitals.features.imports.csv.CsvImportScreen
 import tech.mmarca.openvitals.features.reports.ReportBuilderScreen
-import tech.mmarca.openvitals.features.scales.ScaleDeviceScreen
-import tech.mmarca.openvitals.features.scales.ScalesSettingsScreen
 import tech.mmarca.openvitals.features.settings.ActivitiesSettingsScreen
 import tech.mmarca.openvitals.features.settings.BodyProfileSettingsScreen
-import tech.mmarca.openvitals.features.settings.DataImportScreen
 import tech.mmarca.openvitals.features.settings.DisplaySettingsScreen
 import tech.mmarca.openvitals.features.settings.NutritionSettingsScreen
-import tech.mmarca.openvitals.features.settings.CycleSettingsScreen
 import tech.mmarca.openvitals.features.settings.RecoverySettingsScreen
 import tech.mmarca.openvitals.features.settings.SensorsSettingsScreen
 import tech.mmarca.openvitals.features.settings.SettingsScreen
 import tech.mmarca.openvitals.features.settings.SettingsSection
-import tech.mmarca.openvitals.features.watches.WatchesSettingsScreen
 
 /**
  * Each section builds only its own ViewModel. The root, Health Connect, Vitals and
@@ -57,33 +50,6 @@ internal fun NavGraphBuilder.settingsRoutes(
         SensorsSettingsScreen()
     }
 
-    // A bespoke screen: paired-watch rows plus the add flow.
-    composable(Screen.SettingsWatches.route) {
-        WatchesSettingsScreen(
-            viewModel = hiltViewModel(),
-            onOpenWatch = { deviceId ->
-                navController.navigate(Screen.WatchDevice.createRoute(deviceId)) {
-                    launchSingleTop = true
-                }
-            },
-        )
-    }
-
-    // A bespoke screen: the scale's card plus the add flow, like the watches, and its device view.
-    composable(Screen.SettingsScales.route) {
-        ScalesSettingsScreen(
-            viewModel = hiltViewModel(),
-            onOpenScale = { navController.navigate(Screen.ScaleDevice.route) { launchSingleTop = true } },
-        )
-    }
-    composable(Screen.ScaleDevice.route) {
-        ScaleDeviceScreen(
-            viewModel = hiltViewModel(),
-            onOpenBodyProfile = { navController.navigate(Screen.SettingsBodyProfile.route) { launchSingleTop = true } },
-            onRemoved = { navController.popBackStack() },
-        )
-    }
-
     // Three routes, one screen: the metric screens link to the section by what they show.
     composable(Screen.SettingsNutrition.route) {
         NutritionSettingsScreen(viewModel = hiltViewModel())
@@ -109,10 +75,6 @@ internal fun NavGraphBuilder.settingsRoutes(
         RecoverySettingsScreen(viewModel = hiltViewModel())
     }
 
-    composable(Screen.SettingsCycle.route) {
-        CycleSettingsScreen(viewModel = hiltViewModel())
-    }
-
     composable(Screen.SettingsSleep.route) {
         RecoverySettingsScreen(viewModel = hiltViewModel())
     }
@@ -121,39 +83,8 @@ internal fun NavGraphBuilder.settingsRoutes(
         RecoverySettingsScreen(viewModel = hiltViewModel())
     }
 
-    composable(Screen.SettingsDataImport.route) {
-        DataImportScreen(
-            viewModel = hiltViewModel(),
-            onImportRouteFileSelected = onImportRouteFile,
-            onImportFitFileSelected = onImportFitFile,
-            onRouteFilesImported = onRouteFilesImported,
-            onOpenCsvImport = {
-                navController.navigate(Screen.SettingsCsvImport.route) {
-                    launchSingleTop = true
-                }
-            },
-            onOpenReportExport = {
-                navController.navigate(Screen.SettingsReportExport.route) {
-                    launchSingleTop = true
-                }
-            },
-            onOpenMedicalImport = { uri ->
-                navController.navigate(Screen.SettingsMedicalImport.createRoute(uri)) { launchSingleTop = true }
-            },
-        )
-    }
-
-    composable(Screen.SettingsCsvImport.route) {
-        CsvImportScreen(onDone = { navController.popBackStack() })
-    }
-
     composable(Screen.SettingsReportExport.route) {
         ReportBuilderScreen(onDone = { navController.popBackStack() })
-    }
-
-    // A bespoke wizard, not a settings card list.
-    composable(Screen.SettingsDeviceSync.route) {
-        DeviceSyncScreen(onDone = { navController.popBackStack() })
     }
 
     composable(Screen.SettingsHealthConnect.route) {

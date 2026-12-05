@@ -1,8 +1,6 @@
 package tech.mmarca.openvitals.features.dashboard
 
-import java.time.Instant
 import tech.mmarca.openvitals.data.repository.PreferencesRepository
-import tech.mmarca.openvitals.devices.garmin.GarminRealtimeState
 import tech.mmarca.openvitals.domain.insights.MetricDailyGoalKey
 import tech.mmarca.openvitals.domain.model.BleConnectionStatus
 import tech.mmarca.openvitals.domain.model.BleDeviceConnectionStatus
@@ -11,8 +9,6 @@ import tech.mmarca.openvitals.domain.model.BleSensorDevice
 /** The watch tile: the most recently synced watch, others behind a count. Bike computers excluded. */
 internal fun List<BleSensorDevice>.toWatchWidgetDisplay(
     syncingDeviceId: String? = null,
-    live: GarminRealtimeState = GarminRealtimeState(),
-    now: Instant = Instant.now(),
 ): WatchWidgetDisplay? {
     val watches = filter { it.isWatch }
     // The watch being synced owns the tile; failing that, the most recently synced.
@@ -26,9 +22,9 @@ internal fun List<BleSensorDevice>.toWatchWidgetDisplay(
         lastSyncedAt = primary.lastSyncedAt,
         additionalCount = watches.size - 1,
         isSyncing = primary.id == syncingDeviceId,
-        // Only one watch can hold a link, so the live values belong to it or nothing.
-        liveHeartRateBpm = live.freshHeartRate(now),
-        liveSteps = live.freshSteps(now),
+        // Live readings came over the app's own watch link, removed in Diario Palestra.
+        liveHeartRateBpm = null,
+        liveSteps = null,
     )
 }
 

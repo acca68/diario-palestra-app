@@ -44,6 +44,8 @@ object DashboardPresentationMapper {
                 // A null supported set means never established: gate nothing.
                 val isSupported = supportedMetrics == null || widgetId.isSupportedBy(supportedMetrics)
                 if (!isSupported && !includeUnsupported) return@forEach
+                // Diario Palestra removed these sections: their tiles would open nothing.
+                if (widgetId in RemovedDashboardWidgets) return@forEach
                 val widget = buildWidget(
                     widgetId = widgetId,
                     data = data,
@@ -63,6 +65,16 @@ object DashboardPresentationMapper {
 
         return DashboardDisplayState(widgets = widgets, unsupportedIds = unsupportedIds)
     }
+
+    /** Tiles of the sections Diario Palestra removed (hydration, caffeine, mindfulness, cycle, watch, medical records). */
+    val RemovedDashboardWidgets = setOf(
+        DashboardWidgetId.HYDRATION,
+        DashboardWidgetId.CAFFEINE,
+        DashboardWidgetId.MINDFULNESS,
+        DashboardWidgetId.CYCLE,
+        DashboardWidgetId.WATCH,
+        DashboardWidgetId.MEDICAL_RECORDS,
+    )
 
     private fun buildWidget(
         widgetId: DashboardWidgetId,

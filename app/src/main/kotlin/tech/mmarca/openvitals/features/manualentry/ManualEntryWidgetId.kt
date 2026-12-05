@@ -5,7 +5,6 @@ import tech.mmarca.openvitals.features.manualentry.activity.*
 import tech.mmarca.openvitals.features.manualentry.activity.recording.*
 import tech.mmarca.openvitals.features.manualentry.activity.routeimport.*
 import tech.mmarca.openvitals.features.manualentry.body.*
-import tech.mmarca.openvitals.features.manualentry.hydration.*
 import tech.mmarca.openvitals.features.manualentry.mindfulness.*
 import tech.mmarca.openvitals.features.manualentry.vitals.*
 
@@ -31,7 +30,6 @@ enum class ManualEntryWidgetId {
 }
 
 val DefaultManualEntryWidgetIds: List<ManualEntryWidgetId> = listOf(
-    ManualEntryWidgetId.HYDRATION,
     ManualEntryWidgetId.FOOD,
     ManualEntryWidgetId.NUTRITION,
     ManualEntryWidgetId.ACTIVITY,
@@ -46,11 +44,13 @@ val DefaultManualEntryWidgetIds: List<ManualEntryWidgetId> = listOf(
     ManualEntryWidgetId.HRV,
     ManualEntryWidgetId.BLOOD_GLUCOSE,
     ManualEntryWidgetId.VO2_MAX,
-    ManualEntryWidgetId.CYCLE,
 )
 
+/** Diario Palestra removed hydration and the cycle: their tiles would open nothing. */
+private val RemovedManualEntryWidgetIds = setOf(ManualEntryWidgetId.HYDRATION, ManualEntryWidgetId.CYCLE)
+
 fun customizableManualEntryWidgetIds(widgetIds: List<ManualEntryWidgetId>): List<ManualEntryWidgetId> =
-    widgetIds.distinct()
+    widgetIds.distinct().filter { it !in RemovedManualEntryWidgetIds }
 
 /**
  * Tiles that were renamed, so a saved order keeps them. The carbs tile became one for every
