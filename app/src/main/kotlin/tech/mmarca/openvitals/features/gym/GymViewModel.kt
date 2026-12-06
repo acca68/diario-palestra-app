@@ -54,6 +54,7 @@ data class GymUiState(
     val summary: GymSummary by lazy { GymInsights.summary(sessions, period) }
     val sessionsByDay: Map<LocalDate, List<GymSession>> by lazy { sessions.groupBy { it.date } }
     val trainedDays: Set<LocalDate> by lazy { sessions.map { it.date }.toSet() }
+    val lastTrained: Map<MuscleGroup, LocalDate> by lazy { GymInsights.lastTrained(sessions) }
     val selectedSessions: List<GymSession>
         get() = selectedDay?.let { sessionsByDay[it] }.orEmpty()
 }
@@ -172,6 +173,8 @@ class GymViewModel @Inject constructor(
     }
 
     private fun musclesFor(sessions: List<GymSession>, days: Int): Map<MuscleGroup, Double> {
+        // Recovery and neglected modes read lastTrained instead; the 7-day sets stay for the strip.
+        if (days <= 0) return musclesFor(sessions, 7)
         val today = LocalDate.now()
         return GymMuscles.setsPerMuscle(sessions, today.minusDays(days - 1L), today)
     }

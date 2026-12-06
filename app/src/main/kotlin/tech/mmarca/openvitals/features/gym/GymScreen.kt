@@ -143,6 +143,8 @@ fun GymScreen(viewModel: GymViewModel) {
             item { GymSummaryCard(state.period, viewModel::selectPeriod, state.summary) }
             item { DiarySectionHeader(stringResource(R.string.gym_section_streak)) }
             item { GymStreakCard(state.stats.weekStreak, maxOf(state.bestStreak, state.stats.weekStreak), state.milestone) }
+            item { DiarySectionHeader(stringResource(R.string.gym_section_heatmap)) }
+            item { GymHeatmapCard(state.sessions) }
             if (state.challenges.isNotEmpty()) {
                 item {
                     DiarySectionHeader(
@@ -187,23 +189,14 @@ fun GymScreen(viewModel: GymViewModel) {
                     )
                 }
             }
-            item {
-                DiarySectionHeader(stringResource(R.string.gym_muscles_title)) {
-                    DiaryChoice(
-                        options = listOf(
-                            7 to stringResource(R.string.gym_muscles_days, 7),
-                            30 to stringResource(R.string.gym_muscles_days, 30),
-                        ),
-                        selected = state.musclePeriodDays,
-                        onSelect = viewModel::selectMusclePeriod,
-                    )
-                }
-            }
+            item { DiarySectionHeader(stringResource(R.string.gym_muscles_title)) }
             item {
                 GymMuscleCard(
-                    periodDays = state.musclePeriodDays,
+                    mode = state.musclePeriodDays,
+                    onMode = viewModel::selectMusclePeriod,
                     setsPerMuscle = state.setsPerMuscle,
                     trainedDays = state.trainedDays,
+                    lastTrained = state.lastTrained,
                 )
             }
             item { DiarySectionHeader(stringResource(R.string.gym_progress_title)) }
@@ -215,6 +208,8 @@ fun GymScreen(viewModel: GymViewModel) {
                     onSelect = viewModel::selectExercise,
                 )
             }
+            item { DiarySectionHeader(stringResource(R.string.gym_section_tools)) }
+            item { GymToolsCard() }
             item { DiarySectionHeader(stringResource(R.string.gym_recent_sessions)) }
             if (state.sessions.isNotEmpty()) {
                 item {

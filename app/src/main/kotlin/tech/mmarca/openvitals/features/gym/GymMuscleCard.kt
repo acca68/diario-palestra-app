@@ -2,6 +2,8 @@ package tech.mmarca.openvitals.features.gym
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,27 +57,51 @@ private fun Double.sets(): String {
     return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString().replace('.', ',')
 }
 
+/** Colours of the recovery mode: just trained, recovering, ready. */
+private val RECOVERY_COLORS = listOf(Color(0xFFE0645C), Color(0xFFF0A23B), Color(0xFF3FA66B))
+private val NEGLECTED_COLOR = Color(0xFFF0A23B)
+
 @Composable
 internal fun GymMuscleCard(
-    periodDays: Int,
+    mode: Int,
+    onMode: (Int) -> Unit,
     setsPerMuscle: Map<MuscleGroup, Double>,
     trainedDays: Set<LocalDate>,
+    lastTrained: Map<MuscleGroup, LocalDate>,
+    today: LocalDate = LocalDate.now(),
 ) {
     val max = setsPerMuscle.values.maxOrNull() ?: 0.0
     val trained = MaterialTheme.colorScheme.primary
     val idle = MaterialTheme.colorScheme.surfaceContainerHighest
     val body = MaterialTheme.colorScheme.outlineVariant
+    val neglected = GymInsights.neglected(lastTrained, today)
     fun colorOf(group: MuscleGroup?): Color {
-        val sets = group?.let { setsPerMuscle[it] } ?: 0.0
-        return when {
-            group == null -> body
-            sets <= 0.0 || max <= 0.0 -> idle
-            else -> trained.copy(alpha = (0.3 + 0.7 * sets / max).toFloat())
+        if (group == null) return body
+        return when (mode) {
+            GymInsights.MUSCLES_RECOVERY ->
+                GymInsights.recoveryLevel(lastTrained[group], today)?.let { RECOVERY_COLORS[it] } ?: idle
+            GymInsights.MUSCLES_NEGLECTED -> if (group in neglected) NEGLECTED_COLOR else idle
+            else -> {
+                val sets = setsPerMuscle[group] ?: 0.0
+                if (sets <= 0.0 || max <= 0.0) idle else trained.copy(alpha = (0.3 + 0.7 * sets / max).toFloat())
+            }
         }
     }
     OpenVitalsCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (periodDays == 7) WeekStrip(trainedDays)
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DiaryChoice(
+                    options = listOf(
+                        7 to stringResource(R.string.gym_muscles_days, 7),
+                        30 to stringResource(R.string.gym_muscles_days, 30),
+                        GymInsights.MUSCLES_RECOVERY to stringResource(R.string.gym_muscles_recovery),
+                        GymInsights.MUSCLES_NEGLECTED to stringResource(R.string.gym_muscles_neglected),
+                    ),
+                    selected = mode,
+                    onSelect = onMode,
+                )
+            }
+            if (mode == 7) WeekStrip(trainedDays)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(
                     frontOutlines to R.string.gym_muscles_front,
@@ -91,57 +117,118 @@ internal fun GymMuscleCard(
                     }
                 }
             }
-            val ranked = setsPerMuscle.entries.filter { it.value > 0 }.sortedByDescending { it.value }
-            if (ranked.isEmpty()) {
+            when (mode) {
+                GymInsights.MUSCLES_RECOVERY -> RecoveryLegend(lastTrained, today)
+                GymInsights.MUSCLES_NEGLECTED -> NeglectedList(neglected, lastTrained, today)
+                else -> SetsList(setsPerMuscle, max, trained)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecoveryLegend(lastTrained: Map<MuscleGroup, LocalDate>, today: LocalDate) {
+    listOf(
+        R.string.gym_muscles_recovery_fresh,
+        R.string.gym_muscles_recovery_mid,
+        R.string.gym_muscles_recovery_ready,
+    ).forEachIndexed { level, label ->
+        val groups = MuscleGroup.entries.filter { GymInsights.recoveryLevel(lastTrained[it], today) == level }
+        Row(verticalAlignment = Alignment.Top) {
+            Box(Modifier.padding(top = 5.dp).size(10.dp).clip(CircleShape).background(RECOVERY_COLORS[level]))
+            Column(modifier = Modifier.padding(start = 10.dp)) {
+                Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
                 Text(
-                    text = stringResource(R.string.gym_muscles_empty),
+                    text = if (groups.isEmpty()) "—" else groups.map { stringResource(it.labelRes) }.joinToString(", "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NeglectedList(neglected: List<MuscleGroup>, lastTrained: Map<MuscleGroup, LocalDate>, today: LocalDate) {
+    if (neglected.isEmpty()) {
+        Text(
+            text = stringResource(R.string.gym_muscles_neglected_none, GymInsights.NEGLECTED_DAYS.toInt()),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+    Text(
+        text = stringResource(R.string.gym_muscles_neglected_title, GymInsights.NEGLECTED_DAYS.toInt()),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    neglected.forEach { group ->
+        val last = lastTrained[group]
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(group.labelRes), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(
+                text = last?.let {
+                    stringResource(R.string.gym_muscles_days_ago, java.time.temporal.ChronoUnit.DAYS.between(it, today).toInt())
+                } ?: stringResource(R.string.gym_muscles_never),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SetsList(setsPerMuscle: Map<MuscleGroup, Double>, max: Double, trained: Color) {
+    val ranked = setsPerMuscle.entries.filter { it.value > 0 }.sortedByDescending { it.value }
+    if (ranked.isEmpty()) {
+        Text(
+            text = stringResource(R.string.gym_muscles_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else {
+        Text(
+            text = stringResource(R.string.gym_muscles_sets_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        ranked.forEach { (group, sets) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(group.labelRes),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(110.dp),
                 )
-            } else {
-                Text(
-                    text = stringResource(R.string.gym_muscles_sets_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                ranked.forEach { (group, sets) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(group.labelRes),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.width(110.dp),
-                        )
-                        Box(modifier = Modifier.weight(1f).height(10.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(fraction = (sets / max).toFloat().coerceIn(0.04f, 1f))
-                                    .height(10.dp)
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(trained),
-                            )
-                        }
-                        Text(
-                            text = sets.sets(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.width(40.dp),
-                        )
-                    }
-                }
-                val untrained = MuscleGroup.entries.filter { (setsPerMuscle[it] ?: 0.0) <= 0.0 }
-                if (untrained.isNotEmpty()) {
-                    Text(
-                        text = stringResource(
-                            R.string.gym_muscles_untrained,
-                            untrained.map { stringResource(it.labelRes) }.joinToString(", "),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Box(modifier = Modifier.weight(1f).height(10.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction = (sets / max).toFloat().coerceIn(0.04f, 1f))
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(trained),
                     )
                 }
+                Text(
+                    text = sets.sets(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.width(40.dp),
+                )
             }
+        }
+        val untrained = MuscleGroup.entries.filter { (setsPerMuscle[it] ?: 0.0) <= 0.0 }
+        if (untrained.isNotEmpty()) {
+            Text(
+                text = stringResource(
+                    R.string.gym_muscles_untrained,
+                    untrained.map { stringResource(it.labelRes) }.joinToString(", "),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

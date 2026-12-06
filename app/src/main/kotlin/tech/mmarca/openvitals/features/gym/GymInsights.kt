@@ -124,8 +124,8 @@ object GymInsights {
         )
     }
 
-    /** Muscle groups trained in the last two months that have now rested a week or more, longest first. */
-    fun recovery(sessions: List<GymSession>, today: LocalDate = LocalDate.now()): List<RecoveryHint> {
+    /** The last day each muscle group was worked with load or reps, up to [today]. */
+    fun lastTrained(sessions: List<GymSession>, today: LocalDate = LocalDate.now()): Map<MuscleGroup, LocalDate> {
         val last = mutableMapOf<MuscleGroup, LocalDate>()
         sessions.filter { !it.date.isAfter(today) }.forEach { session ->
             session.exercises.forEach { exercise ->
@@ -136,11 +136,39 @@ object GymInsights {
                 }
             }
         }
-        return last.mapNotNull { (group, date) ->
+        return last
+    }
+
+    /** Muscle groups trained in the last two months that have now rested a week or more, longest first. */
+    fun recovery(sessions: List<GymSession>, today: LocalDate = LocalDate.now()): List<RecoveryHint> =
+        lastTrained(sessions, today).mapNotNull { (group, date) ->
             val days = ChronoUnit.DAYS.between(date, today)
             if (days in REST_DAYS..RECENT_DAYS) RecoveryHint(group, date, days) else null
         }.sortedByDescending { it.days }
+
+    /** Muscle map modes besides 7 and 30 days. */
+    const val MUSCLES_RECOVERY = -1
+    const val MUSCLES_NEGLECTED = -2
+
+    /** Not trained for this many days: neglected. */
+    const val NEGLECTED_DAYS = 14L
+
+    /** 0 just trained (today or yesterday), 1 recovering (2–3 days), 2 ready (4 days or more), null never in the data. */
+    fun recoveryLevel(last: LocalDate?, today: LocalDate): Int? {
+        last ?: return null
+        val days = ChronoUnit.DAYS.between(last, today)
+        return when {
+            days <= 1 -> 0
+            days <= 3 -> 1
+            else -> 2
+        }
     }
+
+    /** Groups untouched for [NEGLECTED_DAYS] or more (or never), the longest-forgotten first. */
+    fun neglected(lastTrained: Map<MuscleGroup, LocalDate>, today: LocalDate): List<MuscleGroup> =
+        MuscleGroup.entries
+            .filter { g -> lastTrained[g]?.let { ChronoUnit.DAYS.between(it, today) >= NEGLECTED_DAYS } ?: true }
+            .sortedBy { lastTrained[it] ?: LocalDate.MIN }
 
     /** Sessions matching the search: title, exercise names or the date as written (12.11.2026). */
     fun search(sessions: List<GymSession>, query: String): List<GymSession> {

@@ -423,3 +423,46 @@ class SetsLabelTest {
         assertEquals("3×12", ImportedExercise("Crunch", List(3) { ImportedSet(reps = 12) }).setsLabel())
     }
 }
+
+class GymToolsTest {
+
+    @Test
+    fun oneRepMaxUsesEpley() {
+        assertEquals(100.0, GymTools.oneRepMax(100.0, 1), 0.001)
+        assertEquals(133.33, GymTools.oneRepMax(100.0, 10), 0.01)
+    }
+
+    @Test
+    fun platesPerSideHeaviestFirst() {
+        // 100 kg on a 20 kg bar: 40 a side.
+        assertEquals(listOf(25.0, 15.0) to 0.0, GymTools.platesPerSide(100.0))
+        // 61 kg: 20.5 a side, 0.5 can't be loaded on each side.
+        val (plates, left) = GymTools.platesPerSide(61.0)
+        assertEquals(listOf(20.0), plates)
+        assertEquals(1.0, left, 0.001)
+    }
+
+    @Test
+    fun warmupClimbsFromTheEmptyBar() {
+        assertEquals(
+            listOf(WarmupSet(20.0, 10), WarmupSet(40.0, 8), WarmupSet(60.0, 5), WarmupSet(80.0, 3)),
+            GymTools.warmup(100.0),
+        )
+        // A light working weight: the steps that round to the bar merge into one.
+        assertEquals(listOf(WarmupSet(20.0, 10), WarmupSet(22.5, 3)), GymTools.warmup(30.0))
+    }
+
+    @Test
+    fun neglectedAndRecovery() {
+        val today = LocalDate.of(2026, 12, 6)
+        val last = mapOf(MuscleGroup.CHEST to today.minusDays(1), MuscleGroup.QUADS to today.minusDays(20))
+        val neglected = GymInsights.neglected(last, today)
+        assertTrue(MuscleGroup.QUADS in neglected)
+        assertTrue(MuscleGroup.CHEST !in neglected)
+        assertTrue(MuscleGroup.CALVES in neglected)
+        assertEquals(0, GymInsights.recoveryLevel(today.minusDays(1), today))
+        assertEquals(1, GymInsights.recoveryLevel(today.minusDays(3), today))
+        assertEquals(2, GymInsights.recoveryLevel(today.minusDays(4), today))
+        assertEquals(null, GymInsights.recoveryLevel(null, today))
+    }
+}
