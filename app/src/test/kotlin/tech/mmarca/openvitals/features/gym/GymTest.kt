@@ -466,3 +466,26 @@ class GymToolsTest {
         assertEquals(null, GymInsights.recoveryLevel(null, today))
     }
 }
+
+class GymDuplicatesTest {
+
+    private fun w(id: String, source: String, from: String, to: String) = ExerciseData(
+        id = id,
+        title = null,
+        exerciseType = 0,
+        startTime = Instant.parse(from),
+        endTime = Instant.parse(to),
+        durationMs = Instant.parse(to).toEpochMilli() - Instant.parse(from).toEpochMilli(),
+        source = source,
+    )
+
+    @Test
+    fun hevyOverlappingTheWatchIsDropped() {
+        val garmin = w("g", "com.garmin.android.apps.connectmobile", "2026-12-08T09:43:00Z", "2026-12-08T10:54:00Z")
+        val hevy = w("h", "com.hevy", "2026-12-08T09:24:00Z", "2026-12-08T10:39:00Z")
+        val lateHevy = w("h2", "com.hevy", "2026-12-08T18:00:00Z", "2026-12-08T19:00:00Z")
+        val mfp = w("m", "com.myfitnesspal.android", "2026-12-08T07:00:00Z", "2026-12-08T07:30:00Z")
+        val kept = listOf(garmin, hevy, lateHevy, mfp).withoutGymDuplicates(SourceRules())
+        assertEquals(listOf("g", "h2"), kept.map { it.id })
+    }
+}

@@ -1,5 +1,6 @@
 package tech.mmarca.openvitals.features.activity
 
+import tech.mmarca.openvitals.features.gym.withoutGymDuplicates
 import androidx.compose.runtime.Immutable
 import tech.mmarca.openvitals.navigation.selectedDayOrNull
 import androidx.lifecycle.ViewModel
@@ -78,6 +79,7 @@ class ActivitiesViewModel @Inject constructor(
     private val bodyProfilePreferences: BodyProfilePreferences,
     private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
     savedStateHandle: androidx.lifecycle.SavedStateHandle,
+    @param:dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
 ) : ViewModel() {
 
     private val goalKey = MetricDailyGoalKey.WORKOUT_MINUTES
@@ -242,13 +244,15 @@ class ActivitiesViewModel @Inject constructor(
                         }
                     }
                     val loadedRestingHeartRate = restingHeartRate.await()
-                    val loadedWorkouts = workouts.await()
+                    // Diario Palestra: Hevy and the watch record the same workout; keep one.
+                    val sourceRules = tech.mmarca.openvitals.features.gym.SourceRulesPrefs.load(appContext)
+                    val loadedWorkouts = workouts.await().withoutGymDuplicates(sourceRules)
                     val profile = bodyProfilePreferences.bodyProfile().normalized(windows.current.end)
                     ActivitiesLoadResult(
                         workouts = loadedWorkouts,
                         plannedWorkouts = plannedWorkouts.await(),
-                        previousWorkouts = previousWorkouts.await(),
-                        baselineWorkouts = baselineWorkouts.await(),
+                        previousWorkouts = previousWorkouts.await().withoutGymDuplicates(sourceRules),
+                        baselineWorkouts = baselineWorkouts.await().withoutGymDuplicates(sourceRules),
                         // Sorts and groups every heart rate sample in the period. Keep it off Main.
                         overviewDays = withContext(dispatchers.default) {
                             activityOverviewDays(

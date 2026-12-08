@@ -1,5 +1,6 @@
 package tech.mmarca.openvitals.features.dashboard
 
+import tech.mmarca.openvitals.features.gym.withoutGymDuplicates
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -108,6 +109,9 @@ internal fun DashboardContent(
     /** The widgets the user placed. Only these keep an unsupported metric in the edit grid. */
     placedWidgetIds: Set<DashboardWidgetId> = emptySet(),
 ) {
+    // Diario Palestra: Hevy and the watch record the same workout; one card is enough.
+    val sourceContext = androidx.compose.ui.platform.LocalContext.current
+    val sourceRules = androidx.compose.runtime.remember { tech.mmarca.openvitals.features.gym.SourceRulesPrefs.load(sourceContext) }
     val zone = ZoneId.systemDefault()
     val specWidgetIds = remember(dashboardWidgets, isEditingDashboard) {
         if (isEditingDashboard) {
@@ -249,7 +253,7 @@ internal fun DashboardContent(
 
                 dashboardActivitiesToday(
                     // The old day's workouts must not sit under the new day's date.
-                    workouts = if (awaitingSelectedDay) emptyList() else dashboardActivitiesForDay(data),
+                    workouts = if (awaitingSelectedDay) emptyList() else dashboardActivitiesForDay(data).withoutGymDuplicates(sourceRules),
                     isLoading = awaitingSelectedDay,
                     zone = zone,
                     unitFormatter = unitFormatter,

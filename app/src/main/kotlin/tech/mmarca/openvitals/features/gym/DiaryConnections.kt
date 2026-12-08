@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tech.mmarca.openvitals.R
+import tech.mmarca.openvitals.domain.model.ExerciseData
 import tech.mmarca.openvitals.data.repository.contract.ActivityRepository
 import tech.mmarca.openvitals.healthconnect.openHealthConnectPermissionSettings
 import tech.mmarca.openvitals.ui.components.OpenVitalsCard
@@ -305,5 +306,19 @@ private fun ActionCard(actions: List<Triple<ImageVector, Int, () -> Unit>>) {
                 }
             }
         }
+    }
+}
+
+/**
+ * Diario Palestra: one card per workout on the Oggi screen. A session from the gym app
+ * (Hevy) that overlaps a watch session is the same workout seen twice: the watch's copy
+ * stays, because it carries heart rate and calories. Workouts of ignored apps go.
+ */
+internal fun List<ExerciseData>.withoutGymDuplicates(rules: SourceRules): List<ExerciseData> {
+    val kept = filterNot { rules.isIgnored(it.source) }
+    val watch = kept.filterNot { rules.isGymApp(it.source) }
+    return kept.filterNot { gym ->
+        rules.isGymApp(gym.source) &&
+            watch.any { it.startTime.isBefore(gym.endTime) && gym.startTime.isBefore(it.endTime) }
     }
 }
