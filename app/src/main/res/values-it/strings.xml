@@ -4429,9 +4429,9 @@
     <string name="coach_verdict_recover">Recupera</string>
     <string name="coach_verdict_rest">Riposo</string>
     <string name="coach_reason_rest_day">Giorno di riposo nella settimana tipo: cammina, allunga, dormi.</string>
-    <string name="coach_reason_readiness_low">Prontezza %1$d: il corpo chiede riposo.</string>
+    <string name="coach_reason_readiness_low">Prontezza %1$d: meglio recuperare.</string>
     <string name="coach_reason_readiness_high">Prontezza %1$d: buona giornata.</string>
-    <string name="coach_reason_readiness_mid">Prontezza %1$d: nella media, niente record oggi.</string>
+    <string name="coach_reason_readiness_mid">Prontezza %1$d: allenati, ma con moderazione.</string>
     <string name="coach_reason_sleep_short">Solo %1$s h di sonno.</string>
     <string name="coach_reason_sleep_mid">%1$s h di sonno: un po\' poche.</string>
     <string name="coach_reason_sleep_good">%1$s h di sonno: riposato.</string>

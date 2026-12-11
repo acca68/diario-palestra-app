@@ -20,6 +20,9 @@ enum class CycleWeek(@param:StringRes val label: Int, @param:StringRes val advic
 @Immutable
 data class CyclePosition(val week: CycleWeek, val number: Int)
 
+/** Readiness in three steps: the app's "Meglio recuperare" and "Riposo" are LOW. */
+enum class ReadinessLevel { LOW, MID, HIGH }
+
 enum class Verdict(@param:StringRes val label: Int) {
     PUSH(R.string.coach_verdict_push),
     NORMAL(R.string.coach_verdict_normal),
@@ -87,6 +90,8 @@ object DiaryCoach {
         lastTrained: Map<MuscleGroup, LocalDate>,
         cycle: CyclePosition?,
         today: LocalDate,
+        /** The app's own reading of the score; when given, it decides (same words as the readiness card). */
+        readinessLevel: ReadinessLevel? = null,
     ): DailyVerdict {
         val muscles = musclesOf(plan)
         if (isRest(plan)) return DailyVerdict(Verdict.REST, listOf(Reason(R.string.coach_reason_rest_day)), emptyList())
@@ -97,10 +102,15 @@ object DiaryCoach {
         if (readiness == null) {
             pushable = false
         } else {
-            when {
-                readiness < 40 -> { recover = true; reasons += Reason(R.string.coach_reason_readiness_low, listOf(readiness)) }
-                readiness >= 70 -> reasons += Reason(R.string.coach_reason_readiness_high, listOf(readiness))
-                else -> { pushable = false; reasons += Reason(R.string.coach_reason_readiness_mid, listOf(readiness)) }
+            val level = readinessLevel ?: when {
+                readiness < 40 -> ReadinessLevel.LOW
+                readiness >= 70 -> ReadinessLevel.HIGH
+                else -> ReadinessLevel.MID
+            }
+            when (level) {
+                ReadinessLevel.LOW -> { recover = true; reasons += Reason(R.string.coach_reason_readiness_low, listOf(readiness)) }
+                ReadinessLevel.HIGH -> reasons += Reason(R.string.coach_reason_readiness_high, listOf(readiness))
+                ReadinessLevel.MID -> { pushable = false; reasons += Reason(R.string.coach_reason_readiness_mid, listOf(readiness)) }
             }
         }
         if (sleepHours != null) {

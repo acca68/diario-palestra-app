@@ -4466,9 +4466,9 @@
     <string name="coach_verdict_recover">Recover</string>
     <string name="coach_verdict_rest">Rest</string>
     <string name="coach_reason_rest_day">Rest day in your usual week: walk, stretch, sleep.</string>
-    <string name="coach_reason_readiness_low">Readiness %1$d: the body asks for rest.</string>
+    <string name="coach_reason_readiness_low">Readiness %1$d: better to recover.</string>
     <string name="coach_reason_readiness_high">Readiness %1$d: good day.</string>
-    <string name="coach_reason_readiness_mid">Readiness %1$d: average, no records today.</string>
+    <string name="coach_reason_readiness_mid">Readiness %1$d: train, but moderately.</string>
     <string name="coach_reason_sleep_short">Only %1$s h of sleep.</string>
     <string name="coach_reason_sleep_mid">%1$s h of sleep: a bit short.</string>
     <string name="coach_reason_sleep_good">%1$s h of sleep: rested.</string>

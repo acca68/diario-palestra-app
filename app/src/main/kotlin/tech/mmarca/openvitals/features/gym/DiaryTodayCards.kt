@@ -2,6 +2,7 @@ package tech.mmarca.openvitals.features.gym
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,6 +93,12 @@ internal fun DiaryTodayPanel(
         val verdict = DiaryCoach.verdict(
             plan = todayState.plan[todayState.day.dayOfWeek],
             readiness = readinessState.insight?.score,
+            readinessLevel = when (readinessState.insight?.state) {
+                ReadinessState.READY -> ReadinessLevel.HIGH
+                ReadinessState.MODERATE -> ReadinessLevel.MID
+                ReadinessState.RECOVER, ReadinessState.REST -> ReadinessLevel.LOW
+                else -> null
+            },
             sleepHours = sleep?.takeIf { it.durationMs > 0 }?.durationHours,
             lastTrained = lastTrained,
             cycle = todayState.cycle,
@@ -147,9 +154,12 @@ private fun VerdictCard(plan: String, verdict: DailyVerdict, cycle: CyclePositio
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                TextButton(onClick = onSetCycle, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                    Text(stringResource(R.string.coach_cycle_offer), style = MaterialTheme.typography.bodySmall)
-                }
+                Text(
+                    stringResource(R.string.coach_cycle_offer),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable(onClick = onSetCycle).padding(vertical = 4.dp),
+                )
             }
             if (verdict.muscles.isNotEmpty()) {
                 Text(

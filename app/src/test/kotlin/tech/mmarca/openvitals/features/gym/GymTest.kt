@@ -522,5 +522,7 @@ class DiaryCoachTest {
         val deload = CyclePosition(CycleWeek.DELOAD, 4)
         assertEquals(Verdict.NORMAL, DiaryCoach.verdict("Pesi – Gambe", 85, 8.0, rested, deload, today).verdict)
         assertEquals(Verdict.REST, DiaryCoach.verdict("Riposo", 85, 8.0, rested, null, today).verdict)
+        // The app reads 56 as "Meglio recuperare": the verdict follows it.
+        assertEquals(Verdict.RECOVER, DiaryCoach.verdict("Corso", 56, 6.6, rested, null, today, readinessLevel = ReadinessLevel.LOW).verdict)
     }
 }
