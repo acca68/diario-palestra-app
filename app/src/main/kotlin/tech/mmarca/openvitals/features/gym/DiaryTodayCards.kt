@@ -25,6 +25,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,6 +68,7 @@ import tech.mmarca.openvitals.ui.components.OpenVitalsCard
  */
 @Composable
 internal fun DiaryTodayPanel(
+    lastTrained: Map<MuscleGroup, LocalDate> = emptyMap(),
     readiness: DailyReadinessViewModel = hiltViewModel(),
     today: DiaryTodayViewModel = hiltViewModel(),
 ) {
@@ -75,10 +78,26 @@ internal fun DiaryTodayPanel(
     // The Salute tab may have changed a visit meanwhile: reading its file is cheap.
     LaunchedEffect(Unit) { today.reload() }
     if (editing) {
-        WeekPlanDialog(todayState.plan, onSave = { today.savePlan(it); editing = false }, onDismiss = { editing = false })
+        WeekPlanDialog(
+            plan = todayState.plan,
+            cycleStart = todayState.cycleStart,
+            today = todayState.day,
+            onSave = { plan, start -> today.savePlan(plan, start); editing = false },
+            onDismiss = { editing = false },
+        )
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DiarySectionHeader(stringResource(R.string.diary_today_title))
+        val sleep = readinessState.data?.sleep
+        val verdict = DiaryCoach.verdict(
+            plan = todayState.plan[todayState.day.dayOfWeek],
+            readiness = readinessState.insight?.score,
+            sleepHours = sleep?.takeIf { it.durationMs > 0 }?.durationHours,
+            lastTrained = lastTrained,
+            cycle = todayState.cycle,
+            today = todayState.day,
+        )
+        VerdictCard(todayState.plan[todayState.day.dayOfWeek], verdict, todayState.cycle) { editing = true }
         ReadinessSleepCard(
             state = readinessState.insight?.state,
             score = readinessState.insight?.score,
@@ -91,6 +110,61 @@ internal fun DiaryTodayPanel(
             }
         }
         UpNextCard(todayState.upNext, todayState.day)
+    }
+}
+
+private fun verdictColor(v: Verdict): Color = when (v) {
+    Verdict.PUSH -> Color(0xFF3FA66B)
+    Verdict.NORMAL -> Color(0xFF4C7BF4)
+    Verdict.RECOVER -> Color(0xFFF0A23B)
+    Verdict.REST -> Color(0xFF90A4AE)
+}
+
+/** "Spingi", "Normale", "Recupera" or "Riposo", with today's plan, the week of the block and the reasons. */
+@Composable
+private fun VerdictCard(plan: String, verdict: DailyVerdict, cycle: CyclePosition?, onSetCycle: () -> Unit) {
+    val color = verdictColor(verdict.verdict)
+    OpenVitalsCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.clip(CircleShape).background(color).padding(horizontal = 18.dp, vertical = 8.dp),
+                ) {
+                    Text(stringResource(verdict.verdict.label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+                Text(
+                    text = plan.ifBlank { stringResource(R.string.coach_no_plan) },
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f).padding(start = 12.dp),
+                    maxLines = 2,
+                )
+            }
+            if (cycle != null) {
+                Text(
+                    stringResource(R.string.coach_cycle_now, cycle.number, stringResource(cycle.week.label)) +
+                        " · " + stringResource(cycle.week.advice),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                TextButton(onClick = onSetCycle, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                    Text(stringResource(R.string.coach_cycle_offer), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (verdict.muscles.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.coach_muscles_today, verdict.muscles.map { stringResource(it.labelRes) }.joinToString(", ")),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            verdict.reasons.forEach { r ->
+                Row(verticalAlignment = Alignment.Top) {
+                    Text("•", style = MaterialTheme.typography.bodyMedium, color = color, modifier = Modifier.width(14.dp))
+                    Text(stringResource(r.text, *r.args.toTypedArray()), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
     }
 }
 
@@ -318,8 +392,15 @@ private fun UpNextRow(item: UpNext, today: LocalDate) {
 
 /** The usual week, one field per day. */
 @Composable
-private fun WeekPlanDialog(plan: WeekPlan, onSave: (WeekPlan) -> Unit, onDismiss: () -> Unit) {
+private fun WeekPlanDialog(
+    plan: WeekPlan,
+    cycleStart: LocalDate?,
+    today: LocalDate,
+    onSave: (WeekPlan, LocalDate?) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var draft by remember { mutableStateOf(plan) }
+    var start by remember { mutableStateOf(cycleStart) }
     val locale = Locale.getDefault()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -337,9 +418,31 @@ private fun WeekPlanDialog(plan: WeekPlan, onSave: (WeekPlan) -> Unit, onDismiss
                     )
                 }
                 Spacer(Modifier.height(4.dp))
+                // The 4-week block: Adatta, Spingi, Spingi, Scarica.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.coach_cycle_title), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.coach_cycle_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(
+                        checked = start != null,
+                        onCheckedChange = { on -> start = if (on) DiaryCoach.weekStart(today) else null },
+                    )
+                }
+                DiaryCoach.cycle(start, today)?.let { pos ->
+                    Text(
+                        stringResource(R.string.coach_cycle_now, pos.number, stringResource(pos.week.label)),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    if (pos.number != 1) {
+                        TextButton(onClick = { start = DiaryCoach.weekStart(today) }) {
+                            Text(stringResource(R.string.coach_cycle_restart))
+                        }
+                    }
+                }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(draft) }) { Text(stringResource(R.string.body_save)) } },
+        confirmButton = { TextButton(onClick = { onSave(draft, start) }) { Text(stringResource(R.string.body_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.body_cancel)) } },
     )
 }

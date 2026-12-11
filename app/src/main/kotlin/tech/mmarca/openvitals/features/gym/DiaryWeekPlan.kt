@@ -47,6 +47,19 @@ internal object WeekPlanPrefs {
         context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json.toString()).apply()
     }
 
+    private const val CYCLE_START = "cycle_start"
+
+    /** Monday the 4-week block started; null: no block. */
+    fun loadCycleStart(context: Context): LocalDate? =
+        context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).getString(CYCLE_START, null)
+            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    fun saveCycleStart(context: Context, start: LocalDate?) {
+        context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).edit().apply {
+            if (start == null) remove(CYCLE_START) else putString(CYCLE_START, start.toString())
+        }.apply()
+    }
+
     private const val DIARY_PREFS = "diario_palestra_prefs"
 }
 

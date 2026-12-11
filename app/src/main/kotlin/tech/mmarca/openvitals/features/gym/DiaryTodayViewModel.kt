@@ -19,8 +19,10 @@ data class DiaryTodayUiState(
     val plan: WeekPlan = WeekPlan(),
     val health: HealthData = HealthData(),
     val day: LocalDate = LocalDate.now(),
+    val cycleStart: LocalDate? = null,
 ) {
     val upNext: List<UpNext> by lazy { UpNextList.build(plan, health, day) }
+    val cycle: CyclePosition? by lazy { DiaryCoach.cycle(cycleStart, day) }
 }
 
 /** Diario Palestra: the week plan and the Salute dates behind "Prossimamente". */
@@ -30,7 +32,9 @@ class DiaryTodayViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(DiaryTodayUiState(plan = WeekPlanPrefs.load(context)))
+    private val _uiState = MutableStateFlow(
+        DiaryTodayUiState(plan = WeekPlanPrefs.load(context), cycleStart = WeekPlanPrefs.loadCycleStart(context)),
+    )
     val uiState: StateFlow<DiaryTodayUiState> = _uiState.asStateFlow()
 
     init {
@@ -45,8 +49,9 @@ class DiaryTodayViewModel @Inject constructor(
         }
     }
 
-    fun savePlan(plan: WeekPlan) {
+    fun savePlan(plan: WeekPlan, cycleStart: LocalDate?) {
         WeekPlanPrefs.save(context, plan)
-        _uiState.update { it.copy(plan = plan) }
+        WeekPlanPrefs.saveCycleStart(context, cycleStart)
+        _uiState.update { it.copy(plan = plan, cycleStart = cycleStart) }
     }
 }

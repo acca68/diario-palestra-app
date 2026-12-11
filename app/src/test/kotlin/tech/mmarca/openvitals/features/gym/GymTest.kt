@@ -489,3 +489,38 @@ class GymDuplicatesTest {
         assertEquals(listOf("g", "h2"), kept.map { it.id })
     }
 }
+
+class DiaryCoachTest {
+
+    private val today = LocalDate.of(2026, 12, 16) // a Wednesday
+
+    @Test
+    fun cycleRunsFourWeeksThenStartsAgain() {
+        val start = LocalDate.of(2026, 11, 30)
+        assertEquals(CyclePosition(CycleWeek.ADAPT, 1), DiaryCoach.cycle(start, start))
+        assertEquals(CyclePosition(CycleWeek.PUSH_HARD, 3), DiaryCoach.cycle(start, today))
+        assertEquals(CyclePosition(CycleWeek.DELOAD, 4), DiaryCoach.cycle(start, LocalDate.of(2026, 12, 27)))
+        assertEquals(CyclePosition(CycleWeek.ADAPT, 1), DiaryCoach.cycle(start, LocalDate.of(2026, 12, 28)))
+        assertNull(DiaryCoach.cycle(null, today))
+    }
+
+    @Test
+    fun planTextNamesTheMuscles() {
+        assertTrue(MuscleGroup.QUADS in DiaryCoach.musclesOf("Pesi – Gambe"))
+        assertTrue(MuscleGroup.CHEST in DiaryCoach.musclesOf("Pesi – Parte alta"))
+        assertTrue(DiaryCoach.musclesOf("Corso").isEmpty())
+    }
+
+    @Test
+    fun verdicts() {
+        val rested = emptyMap<MuscleGroup, LocalDate>()
+        assertEquals(Verdict.PUSH, DiaryCoach.verdict("Pesi – Gambe", 80, 7.5, rested, null, today).verdict)
+        assertEquals(Verdict.NORMAL, DiaryCoach.verdict("Pesi – Gambe", 60, 7.5, rested, null, today).verdict)
+        assertEquals(Verdict.RECOVER, DiaryCoach.verdict("Pesi – Gambe", 80, 4.5, rested, null, today).verdict)
+        val legsYesterday = mapOf(MuscleGroup.QUADS to today.minusDays(1))
+        assertEquals(Verdict.RECOVER, DiaryCoach.verdict("Pesi – Gambe", 80, 8.0, legsYesterday, null, today).verdict)
+        val deload = CyclePosition(CycleWeek.DELOAD, 4)
+        assertEquals(Verdict.NORMAL, DiaryCoach.verdict("Pesi – Gambe", 85, 8.0, rested, deload, today).verdict)
+        assertEquals(Verdict.REST, DiaryCoach.verdict("Riposo", 85, 8.0, rested, null, today).verdict)
+    }
+}

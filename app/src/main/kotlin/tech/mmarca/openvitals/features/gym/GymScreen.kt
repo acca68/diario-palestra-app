@@ -138,7 +138,7 @@ fun GymScreen(viewModel: GymViewModel) {
                     }
                 }
             }
-            item { DiaryTodayPanel() }
+            item { DiaryTodayPanel(lastTrained = state.lastTrained) }
             item { DiarySectionHeader(stringResource(R.string.gym_section_summary)) }
             item { GymSummaryCard(state.period, viewModel::selectPeriod, state.summary) }
             item { DiarySectionHeader(stringResource(R.string.gym_section_streak)) }
