@@ -4483,4 +4483,8 @@
     <string name="coach_cycle_now">Week %1$d of 4 · %2$s</string>
     <string name="coach_cycle_restart">Restart from this week</string>
     <string name="coach_cycle_offer">Set a 4-week block (Adapt, Push, Push, Deload)</string>
+    <string name="coach_done">Done</string>
+    <string name="coach_done_instead">Planned: %1$s</string>
+    <string name="coach_day_hint">Only for this day: what you did or will do instead. The usual week does not change.</string>
+    <string name="coach_day_reset">Back to the usual week</string>
 </resources>

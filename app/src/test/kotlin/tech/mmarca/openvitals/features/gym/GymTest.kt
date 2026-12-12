@@ -526,3 +526,18 @@ class DiaryCoachTest {
         assertEquals(Verdict.RECOVER, DiaryCoach.verdict("Corso", 56, 6.6, rested, null, today, readinessLevel = ReadinessLevel.LOW).verdict)
     }
 }
+
+class WeekPlanOverrideTest {
+
+    @Test
+    fun oneDayChangeWinsAndExpires() {
+        val sat = LocalDate.of(2026, 12, 12)
+        val plan = WeekPlan.DEFAULT.withOverride(sat, "Corsi", today = sat)
+        assertEquals("Corsi", plan.forDate(sat))
+        assertEquals("Dinamico con trainer", plan.forDate(sat.plusWeeks(1)))
+        // A week later the old change is dropped on the next edit.
+        val later = plan.withOverride(sat.plusDays(8), "Riposo", today = sat.plusDays(7))
+        assertEquals(setOf(sat.plusDays(8)), later.overrides.keys)
+        assertEquals("Dinamico con trainer", plan.withOverride(sat, null, today = sat).forDate(sat))
+    }
+}

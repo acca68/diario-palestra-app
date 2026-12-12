@@ -4446,4 +4446,8 @@
     <string name="coach_cycle_now">Settimana %1$d di 4 · %2$s</string>
     <string name="coach_cycle_restart">Ricomincia da questa settimana</string>
     <string name="coach_cycle_offer">Imposta un blocco di 4 settimane (Adatta, Spingi, Spingi, Scarica)</string>
+    <string name="coach_done">Fatto</string>
+    <string name="coach_done_instead">Previsto: %1$s</string>
+    <string name="coach_day_hint">Solo per questo giorno: cosa hai fatto o farai al posto del solito. La settimana tipo non cambia.</string>
+    <string name="coach_day_reset">Torna alla settimana tipo</string>
 </resources>

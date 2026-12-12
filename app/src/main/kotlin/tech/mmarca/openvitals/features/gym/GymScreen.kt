@@ -138,7 +138,10 @@ fun GymScreen(viewModel: GymViewModel) {
                     }
                 }
             }
-            item { DiaryTodayPanel(lastTrained = state.lastTrained) }
+            item {
+                val today = remember { java.time.LocalDate.now() }
+                DiaryTodayPanel(lastTrained = state.lastTrained, doneToday = state.sessions.filter { it.date == today })
+            }
             item { DiarySectionHeader(stringResource(R.string.gym_section_summary)) }
             item { GymSummaryCard(state.period, viewModel::selectPeriod, state.summary) }
             item { DiarySectionHeader(stringResource(R.string.gym_section_streak)) }

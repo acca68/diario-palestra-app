@@ -49,6 +49,13 @@ class DiaryTodayViewModel @Inject constructor(
         }
     }
 
+    /** Changes the plan of one day only; null puts the usual weekday back. */
+    fun setDay(date: LocalDate, text: String?) {
+        val plan = _uiState.value.plan.withOverride(date, text, LocalDate.now())
+        WeekPlanPrefs.save(context, plan)
+        _uiState.update { it.copy(plan = plan) }
+    }
+
     fun savePlan(plan: WeekPlan, cycleStart: LocalDate?) {
         WeekPlanPrefs.save(context, plan)
         WeekPlanPrefs.saveCycleStart(context, cycleStart)

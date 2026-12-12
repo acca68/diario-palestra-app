@@ -8,8 +8,19 @@ import org.json.JSONObject
 
 /** Diario Palestra: what is usually done on each day of the week ("Corso", "Pesi – Gambe"). Blank: nothing. */
 @Immutable
-data class WeekPlan(val days: Map<DayOfWeek, String> = emptyMap()) {
+data class WeekPlan(
+    val days: Map<DayOfWeek, String> = emptyMap(),
+    /** One-off changes: on this date the plan says this instead (blank: nothing). */
+    val overrides: Map<LocalDate, String> = emptyMap(),
+) {
     operator fun get(day: DayOfWeek): String = days[day].orEmpty().trim()
+
+    /** What is planned on [date]: the one-off change if there is one, else the usual weekday. */
+    fun forDate(date: LocalDate): String = overrides[date]?.trim() ?: get(date.dayOfWeek)
+
+    /** Sets (or with null clears) the one-off change for [date]; changes in the past are dropped. */
+    fun withOverride(date: LocalDate, text: String?, today: LocalDate = LocalDate.now()): WeekPlan =
+        copy(overrides = (if (text == null) overrides - date else overrides + (date to text)).filterKeys { !it.isBefore(today) })
 
     fun with(day: DayOfWeek, text: String): WeekPlan = copy(days = days + (day to text))
 
@@ -31,19 +42,27 @@ data class WeekPlan(val days: Map<DayOfWeek, String> = emptyMap()) {
 
 internal object WeekPlanPrefs {
     private const val KEY = "week_plan"
+    private const val OVERRIDES = "overrides"
 
     fun load(context: Context): WeekPlan {
         val raw = context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).getString(KEY, null)
             ?: return WeekPlan.DEFAULT
         return runCatching {
             val json = JSONObject(raw)
-            WeekPlan(DayOfWeek.entries.associateWith { json.optString(it.name, "") })
+            val extra = json.optJSONObject(OVERRIDES)
+            val overrides = extra?.keys()?.asSequence()?.mapNotNull { k ->
+                runCatching { LocalDate.parse(k) }.getOrNull()?.let { it to extra.optString(k, "") }
+            }?.toMap().orEmpty()
+            WeekPlan(DayOfWeek.entries.associateWith { json.optString(it.name, "") }, overrides)
         }.getOrDefault(WeekPlan.DEFAULT)
     }
 
     fun save(context: Context, plan: WeekPlan) {
         val json = JSONObject()
         DayOfWeek.entries.forEach { json.put(it.name, plan[it]) }
+        if (plan.overrides.isNotEmpty()) {
+            json.put(OVERRIDES, JSONObject().apply { plan.overrides.forEach { (d, t) -> put(d.toString(), t) } })
+        }
         context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json.toString()).apply()
     }
 
@@ -85,7 +104,7 @@ internal object UpNextList {
     /** Today and the next two days from the plan, visits in the next month, checks to book. */
     fun build(plan: WeekPlan, health: HealthData, today: LocalDate = LocalDate.now()): List<UpNext> {
         val planned = (0 until PLAN_DAYS).map { today.plusDays(it) }
-            .mapNotNull { d -> plan[d.dayOfWeek].takeIf { it.isNotEmpty() }?.let { UpNext.Planned(d, it) } }
+            .mapNotNull { d -> plan.forDate(d).takeIf { it.isNotEmpty() }?.let { UpNext.Planned(d, it) } }
         val visits = health.visits
             .filter { !it.date.isBefore(today) && !it.date.isAfter(today.plusDays(VISIT_DAYS)) }
             .map { UpNext.Visit(it.date, it) }

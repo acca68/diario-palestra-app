@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.FitnessCenter
@@ -70,12 +71,24 @@ import tech.mmarca.openvitals.ui.components.OpenVitalsCard
 @Composable
 internal fun DiaryTodayPanel(
     lastTrained: Map<MuscleGroup, LocalDate> = emptyMap(),
+    /** Sessions recorded today (Hevy, the watch, classes): they win over the plan. */
+    doneToday: List<GymSession> = emptyList(),
     readiness: DailyReadinessViewModel = hiltViewModel(),
     today: DiaryTodayViewModel = hiltViewModel(),
 ) {
     val readinessState by readiness.uiState.collectAsStateWithLifecycle()
     val todayState by today.uiState.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
+    var editingDay by remember { mutableStateOf<LocalDate?>(null) }
+    editingDay?.let { day ->
+        DayChangeDialog(
+            day = day,
+            current = todayState.plan.forDate(day),
+            changed = day in todayState.plan.overrides,
+            onSave = { text -> today.setDay(day, text); editingDay = null },
+            onDismiss = { editingDay = null },
+        )
+    }
     // The Salute tab may have changed a visit meanwhile: reading its file is cheap.
     LaunchedEffect(Unit) { today.reload() }
     if (editing) {
@@ -91,7 +104,7 @@ internal fun DiaryTodayPanel(
         DiarySectionHeader(stringResource(R.string.diary_today_title))
         val sleep = readinessState.data?.sleep
         val verdict = DiaryCoach.verdict(
-            plan = todayState.plan[todayState.day.dayOfWeek],
+            plan = todayState.plan.forDate(todayState.day),
             readiness = readinessState.insight?.score,
             readinessLevel = when (readinessState.insight?.state) {
                 ReadinessState.READY -> ReadinessLevel.HIGH
@@ -104,7 +117,8 @@ internal fun DiaryTodayPanel(
             cycle = todayState.cycle,
             today = todayState.day,
         )
-        VerdictCard(todayState.plan[todayState.day.dayOfWeek], verdict, todayState.cycle) { editing = true }
+        val doneTitles = doneToday.map { it.displayTitle() }
+        VerdictCard(todayState.plan.forDate(todayState.day), doneTitles, verdict, todayState.cycle, onSetCycle = { editing = true }, onChangeToday = { editingDay = todayState.day })
         ReadinessSleepCard(
             state = readinessState.insight?.state,
             score = readinessState.insight?.score,
@@ -116,7 +130,7 @@ internal fun DiaryTodayPanel(
                 Icon(Icons.Outlined.EditCalendar, contentDescription = stringResource(R.string.diary_week_title))
             }
         }
-        UpNextCard(todayState.upNext, todayState.day)
+        UpNextCard(todayState.upNext, todayState.day, doneTitles) { editingDay = it }
     }
 }
 
@@ -129,21 +143,41 @@ private fun verdictColor(v: Verdict): Color = when (v) {
 
 /** "Spingi", "Normale", "Recupera" or "Riposo", with today's plan, the week of the block and the reasons. */
 @Composable
-private fun VerdictCard(plan: String, verdict: DailyVerdict, cycle: CyclePosition?, onSetCycle: () -> Unit) {
-    val color = verdictColor(verdict.verdict)
+private fun VerdictCard(
+    plan: String,
+    done: List<String>,
+    verdict: DailyVerdict,
+    cycle: CyclePosition?,
+    onSetCycle: () -> Unit,
+    onChangeToday: () -> Unit,
+) {
+    val isDone = done.isNotEmpty()
+    val color = if (isDone) Color(0xFF3FA66B) else verdictColor(verdict.verdict)
     OpenVitalsCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier.clip(CircleShape).background(color).padding(horizontal = 18.dp, vertical = 8.dp),
                 ) {
-                    Text(stringResource(verdict.verdict.label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(
+                        stringResource(if (isDone) R.string.coach_done else verdict.verdict.label),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                    )
                 }
                 Text(
-                    text = plan.ifBlank { stringResource(R.string.coach_no_plan) },
+                    text = if (isDone) done.joinToString(" + ") else plan.ifBlank { stringResource(R.string.coach_no_plan) },
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f).padding(start = 12.dp),
+                    modifier = Modifier.weight(1f).padding(start = 12.dp).clickable(enabled = !isDone, onClick = onChangeToday),
                     maxLines = 2,
+                )
+            }
+            if (isDone && plan.isNotBlank() && done.none { it.equals(plan, ignoreCase = true) }) {
+                Text(
+                    stringResource(R.string.coach_done_instead, plan),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (cycle != null) {
@@ -349,23 +383,38 @@ private fun readinessLabel(state: ReadinessState?): Int = when (state) {
 }
 
 @Composable
-private fun UpNextCard(items: List<UpNext>, today: LocalDate) {
+private fun UpNextCard(items: List<UpNext>, today: LocalDate, doneToday: List<String>, onChangeDay: (LocalDate) -> Unit) {
     OpenVitalsCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (items.isEmpty()) {
                 DiaryNote(stringResource(R.string.diary_upnext_empty))
                 return@Column
             }
-            items.forEach { item -> UpNextRow(item, today) }
+            items.forEach { item ->
+                // Today's plan line shows what was actually done, once something is recorded.
+                val shown = if (item is UpNext.Planned && item.date == today && doneToday.isNotEmpty()) {
+                    item.copy(text = doneToday.joinToString(" + "))
+                } else {
+                    item
+                }
+                val done = item is UpNext.Planned && item.date == today && doneToday.isNotEmpty()
+                Box(modifier = if (item is UpNext.Planned) Modifier.clickable { onChangeDay(item.date) } else Modifier) {
+                    UpNextRow(shown, today, done)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun UpNextRow(item: UpNext, today: LocalDate) {
+private fun UpNextRow(item: UpNext, today: LocalDate, done: Boolean = false) {
     val locale = Locale.getDefault()
     val (icon, tint, text) = when (item) {
-        is UpNext.Planned -> Triple(Icons.Outlined.FitnessCenter, MaterialTheme.colorScheme.primary, item.text)
+        is UpNext.Planned -> if (done) {
+            Triple(Icons.Outlined.CheckCircle, Color(0xFF3FA66B), item.text)
+        } else {
+            Triple(Icons.Outlined.FitnessCenter, MaterialTheme.colorScheme.primary, item.text)
+        }
         is UpNext.Visit -> Triple(
             Icons.Outlined.EventAvailable,
             Color(0xFF3FA66B),
@@ -453,6 +502,28 @@ private fun WeekPlanDialog(
             }
         },
         confirmButton = { TextButton(onClick = { onSave(draft, start) }) { Text(stringResource(R.string.body_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.body_cancel)) } },
+    )
+}
+
+/** Changes what is planned on one day only: "today I did classes instead of the trainer". */
+@Composable
+private fun DayChangeDialog(day: LocalDate, current: String, changed: Boolean, onSave: (String?) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(current) }
+    val locale = Locale.getDefault()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(day.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale)).replaceFirstChar { it.titlecase(locale) }) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.coach_day_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (changed) {
+                    TextButton(onClick = { onSave(null) }) { Text(stringResource(R.string.coach_day_reset)) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(text.trim()) }) { Text(stringResource(R.string.body_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.body_cancel)) } },
     )
 }
