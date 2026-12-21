@@ -4450,4 +4450,10 @@
     <string name="coach_done_instead">Previsto: %1$s</string>
     <string name="coach_day_hint">Solo per questo giorno: cosa hai fatto o farai al posto del solito. La settimana tipo non cambia.</string>
     <string name="coach_day_reset">Torna alla settimana tipo</string>
+    <string name="coach_reason_battery_low">Body Battery %1$d al risveglio: sei scarico, oggi recupera.</string>
+    <string name="coach_reason_battery_mid">Body Battery %1$d al risveglio: va bene, ma non è giornata da spingere.</string>
+    <string name="coach_reason_battery_good">Body Battery %1$d al risveglio: ben carico.</string>
+    <string name="diary_battery_short">Body Battery</string>
+    <string name="diary_battery_title">Body Battery al risveglio</string>
+    <string name="diary_battery_hint">Copia il numero da Garmin Connect (0–100). Lascia vuoto per cancellarlo.</string>
 </resources>

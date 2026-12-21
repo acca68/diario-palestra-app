@@ -512,6 +512,29 @@ class DiaryCoachTest {
     }
 
     @Test
+    fun bodyBatteryWeighsOnTheVerdict() {
+        val rested = emptyMap<MuscleGroup, LocalDate>()
+        fun v(bb: Int?) = DiaryCoach.verdict("Pesi – Gambe", 80, 7.5, rested, null, today, bodyBattery = bb).verdict
+        assertEquals(Verdict.PUSH, v(null))
+        assertEquals(Verdict.PUSH, v(90))
+        assertEquals(Verdict.PUSH, v(DiaryCoach.BATTERY_GOOD))
+        assertEquals(Verdict.NORMAL, v(49))
+        assertEquals(Verdict.RECOVER, v(20))
+    }
+
+    @Test
+    fun bodyBatteryLogKeepsOnePerDayAndForgetsOldDays() {
+        val log = BodyBatteryLog.with(mapOf(today.minusDays(200) to 50), today, 63, today)
+        assertEquals(mapOf(today to 63), log)
+        assertEquals(mapOf(today to 100), BodyBatteryLog.with(log, today, 140, today))
+        assertTrue(BodyBatteryLog.with(log, today, null, today).isEmpty())
+        assertEquals(63, BodyBatteryLog.parse(" 63 ").getOrNull())
+        assertNull(BodyBatteryLog.parse("").getOrNull())
+        assertTrue(BodyBatteryLog.parse("").isSuccess)
+        assertTrue(BodyBatteryLog.parse("101").isFailure)
+    }
+
+    @Test
     fun verdicts() {
         val rested = emptyMap<MuscleGroup, LocalDate>()
         assertEquals(Verdict.PUSH, DiaryCoach.verdict("Pesi – Gambe", 80, 7.5, rested, null, today).verdict)

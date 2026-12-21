@@ -20,7 +20,9 @@ data class DiaryTodayUiState(
     val health: HealthData = HealthData(),
     val day: LocalDate = LocalDate.now(),
     val cycleStart: LocalDate? = null,
+    val bodyBattery: Map<LocalDate, Int> = emptyMap(),
 ) {
+    val todayBattery: Int? get() = bodyBattery[day]
     val upNext: List<UpNext> by lazy { UpNextList.build(plan, health, day) }
     val cycle: CyclePosition? by lazy { DiaryCoach.cycle(cycleStart, day) }
 }
@@ -33,7 +35,11 @@ class DiaryTodayViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        DiaryTodayUiState(plan = WeekPlanPrefs.load(context), cycleStart = WeekPlanPrefs.loadCycleStart(context)),
+        DiaryTodayUiState(
+            plan = WeekPlanPrefs.load(context),
+            cycleStart = WeekPlanPrefs.loadCycleStart(context),
+            bodyBattery = WeekPlanPrefs.loadBodyBattery(context),
+        ),
     )
     val uiState: StateFlow<DiaryTodayUiState> = _uiState.asStateFlow()
 
@@ -54,6 +60,13 @@ class DiaryTodayViewModel @Inject constructor(
         val plan = _uiState.value.plan.withOverride(date, text, LocalDate.now())
         WeekPlanPrefs.save(context, plan)
         _uiState.update { it.copy(plan = plan) }
+    }
+
+    /** Today's Body Battery from Garmin; null clears it. */
+    fun setBodyBattery(date: LocalDate, value: Int?) {
+        val values = BodyBatteryLog.with(_uiState.value.bodyBattery, date, value, LocalDate.now())
+        WeekPlanPrefs.saveBodyBattery(context, values)
+        _uiState.update { it.copy(bodyBattery = values) }
     }
 
     fun savePlan(plan: WeekPlan, cycleStart: LocalDate?) {

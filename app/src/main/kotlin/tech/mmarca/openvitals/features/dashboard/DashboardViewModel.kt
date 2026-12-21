@@ -415,8 +415,10 @@ class DashboardViewModel @Inject constructor(
         val orderedMetrics = widgets.mapNotNull { it.toDashboardMetricOrNull() }.distinct()
         val groups = dashboardMetricLoadGroups(orderedMetrics)
         val metricWidgetIds = widgets.filter { it.toDashboardMetricOrNull() != null }.toSet()
+        // Diario Palestra: the estimated battery is gone (see RemovedDashboardWidgets).
         val wantsBodyEnergy = bodyEnergyRepository != null &&
-            DashboardWidgetId.BODY_ENERGY in widgets
+            DashboardWidgetId.BODY_ENERGY in widgets &&
+            DashboardWidgetId.BODY_ENERGY !in DashboardPresentationMapper.RemovedDashboardWidgets
 
         // Nothing here may await a metric: the screen shows "loading" tiles at once.
         val existingData = current.data?.takeIf { it.date == clampedDate }

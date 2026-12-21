@@ -74,6 +74,8 @@ object DashboardPresentationMapper {
         DashboardWidgetId.CYCLE,
         DashboardWidgetId.WATCH,
         DashboardWidgetId.MEDICAL_RECORDS,
+        // The battery estimated from heart rate: far from Garmin's Body Battery, which Health Connect does not get.
+        DashboardWidgetId.BODY_ENERGY,
     )
 
     private fun buildWidget(

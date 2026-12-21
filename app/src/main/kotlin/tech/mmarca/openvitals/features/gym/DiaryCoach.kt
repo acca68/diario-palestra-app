@@ -39,6 +39,9 @@ data class DailyVerdict(val verdict: Verdict, val reasons: List<Reason>, val mus
 
 object DiaryCoach {
 
+    const val BATTERY_LOW = 35
+    const val BATTERY_GOOD = 60
+
     /** Monday of the week that holds [day]. */
     fun weekStart(day: LocalDate): LocalDate = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
@@ -82,6 +85,7 @@ object DiaryCoach {
      *  - Push: readiness 70 or more, 7 h of sleep or more, today's muscles rested 3 days or more,
      *    and not the deload week.
      *  - Normal otherwise. A rest day in the plan is a rest day.
+     *  - Body Battery on waking (when typed): under 35 recovers, under 60 does not push.
      */
     fun verdict(
         plan: String,
@@ -92,6 +96,8 @@ object DiaryCoach {
         today: LocalDate,
         /** The app's own reading of the score; when given, it decides (same words as the readiness card). */
         readinessLevel: ReadinessLevel? = null,
+        /** Garmin's Body Battery on waking, typed by hand; null when not typed today. */
+        bodyBattery: Int? = null,
     ): DailyVerdict {
         val muscles = musclesOf(plan)
         if (isRest(plan)) return DailyVerdict(Verdict.REST, listOf(Reason(R.string.coach_reason_rest_day)), emptyList())
@@ -122,6 +128,13 @@ object DiaryCoach {
             }
         } else {
             pushable = false
+        }
+        if (bodyBattery != null) {
+            when {
+                bodyBattery < BATTERY_LOW -> { recover = true; reasons += Reason(R.string.coach_reason_battery_low, listOf(bodyBattery)) }
+                bodyBattery < BATTERY_GOOD -> { pushable = false; reasons += Reason(R.string.coach_reason_battery_mid, listOf(bodyBattery)) }
+                else -> reasons += Reason(R.string.coach_reason_battery_good, listOf(bodyBattery))
+            }
         }
         val tired = muscles.mapNotNull { g -> lastTrained[g]?.let { g to ChronoUnit.DAYS.between(it, today) } }
         val fresh = tired.filter { it.second <= 1 }

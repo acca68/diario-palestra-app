@@ -4487,4 +4487,10 @@
     <string name="coach_done_instead">Planned: %1$s</string>
     <string name="coach_day_hint">Only for this day: what you did or will do instead. The usual week does not change.</string>
     <string name="coach_day_reset">Back to the usual week</string>
+    <string name="coach_reason_battery_low">Body Battery %1$d on waking: you are low, recover today.</string>
+    <string name="coach_reason_battery_mid">Body Battery %1$d on waking: fine, but not a day to push.</string>
+    <string name="coach_reason_battery_good">Body Battery %1$d on waking: well charged.</string>
+    <string name="diary_battery_short">Body Battery</string>
+    <string name="diary_battery_title">Body Battery on waking</string>
+    <string name="diary_battery_hint">Copy the number from Garmin Connect (0–100). Leave it blank to clear it.</string>
 </resources>

@@ -79,7 +79,46 @@ internal object WeekPlanPrefs {
         }.apply()
     }
 
+    private const val BODY_BATTERY = "body_battery"
+
+    /** Garmin's Body Battery on waking, typed by hand: Health Connect does not get it. */
+    fun loadBodyBattery(context: Context): Map<LocalDate, Int> {
+        val raw = context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).getString(BODY_BATTERY, null)
+            ?: return emptyMap()
+        return runCatching {
+            val json = JSONObject(raw)
+            json.keys().asSequence().mapNotNull { k ->
+                runCatching { LocalDate.parse(k) }.getOrNull()?.let { it to json.getInt(k) }
+            }.toMap()
+        }.getOrDefault(emptyMap())
+    }
+
+    fun saveBodyBattery(context: Context, values: Map<LocalDate, Int>) {
+        val json = JSONObject().apply { values.forEach { (d, v) -> put(d.toString(), v) } }
+        context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).edit().putString(BODY_BATTERY, json.toString()).apply()
+    }
+
     private const val DIARY_PREFS = "diario_palestra_prefs"
+}
+
+/** The typed Body Battery values: one per day, 0..100, only the last [KEEP_DAYS] days kept. */
+internal object BodyBatteryLog {
+    const val KEEP_DAYS = 120L
+
+    fun with(values: Map<LocalDate, Int>, date: LocalDate, value: Int?, today: LocalDate): Map<LocalDate, Int> {
+        val next = values.toMutableMap()
+        if (value == null) next.remove(date) else next[date] = value.coerceIn(0, 100)
+        val oldest = today.minusDays(KEEP_DAYS)
+        return next.filterKeys { !it.isBefore(oldest) }
+    }
+
+    /** "63" → 63; blank → null (clears); anything else or out of 0..100 → invalid. */
+    fun parse(text: String): Result<Int?> {
+        val t = text.trim()
+        if (t.isEmpty()) return Result.success(null)
+        val n = t.toIntOrNull() ?: return Result.failure(IllegalArgumentException(t))
+        return if (n in 0..100) Result.success(n) else Result.failure(IllegalArgumentException(t))
+    }
 }
 
 /** One line of "Prossimamente". */

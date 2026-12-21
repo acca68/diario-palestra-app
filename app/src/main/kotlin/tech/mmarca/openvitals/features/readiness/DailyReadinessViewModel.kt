@@ -184,6 +184,9 @@ class DailyReadinessViewModel @Inject constructor(
         date: LocalDate,
         refreshMode: RefreshMode,
     ): BodyEnergyTimeline? {
+        // Diario Palestra: the estimate read far below Garmin's Body Battery and pulled the score down.
+        // The morning Body Battery is typed in the Diario instead and weighs on the verdict there.
+        if (DIARY_ESTIMATED_BODY_ENERGY_OFF) return null
         if (!calibrationPreferences.bodyEnergyCalibration().setupCompleted) return null
         return runCatching {
             bodyEnergyRepository.loadTimeline(
@@ -196,6 +199,8 @@ class DailyReadinessViewModel @Inject constructor(
         }.getOrNull()
     }
 }
+
+private const val DIARY_ESTIMATED_BODY_ENERGY_OFF = true
 
 private val DailyReadinessMetrics = setOf(
     DashboardMetric.SLEEP,

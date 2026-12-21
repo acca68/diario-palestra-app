@@ -727,7 +727,8 @@ fun homeMetricWidgetCatalog(): List<DashboardWidgetId> =
         it == DashboardWidgetId.CARDIO_LOAD || it == DashboardWidgetId.CAFFEINE || it == DashboardWidgetId.CYCLE ||
             it == DashboardWidgetId.MEDICAL_RECORDS ||
             // Diario Palestra removed these sections.
-            it == DashboardWidgetId.HYDRATION || it == DashboardWidgetId.MINDFULNESS || it == DashboardWidgetId.WATCH
+            it == DashboardWidgetId.HYDRATION || it == DashboardWidgetId.MINDFULNESS || it == DashboardWidgetId.WATCH ||
+            it == DashboardWidgetId.BODY_ENERGY
     }
 
 private fun String?.toDashboardWidgetIdOrNull(): DashboardWidgetId? =

@@ -80,6 +80,14 @@ internal fun DiaryTodayPanel(
     val todayState by today.uiState.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
     var editingDay by remember { mutableStateOf<LocalDate?>(null) }
+    var editingBattery by remember { mutableStateOf(false) }
+    if (editingBattery) {
+        BodyBatteryDialog(
+            current = todayState.todayBattery,
+            onSave = { value -> today.setBodyBattery(todayState.day, value); editingBattery = false },
+            onDismiss = { editingBattery = false },
+        )
+    }
     editingDay?.let { day ->
         DayChangeDialog(
             day = day,
@@ -116,6 +124,7 @@ internal fun DiaryTodayPanel(
             lastTrained = lastTrained,
             cycle = todayState.cycle,
             today = todayState.day,
+            bodyBattery = todayState.todayBattery,
         )
         val doneTitles = doneToday.map { it.displayTitle() }
         VerdictCard(todayState.plan.forDate(todayState.day), doneTitles, verdict, todayState.cycle, onSetCycle = { editing = true }, onChangeToday = { editingDay = todayState.day })
@@ -124,6 +133,8 @@ internal fun DiaryTodayPanel(
             score = readinessState.insight?.score,
             sleep = readinessState.data?.sleep,
             sleepScore = readinessState.data?.sleepScore?.score?.takeIf { it > 0 },
+            bodyBattery = todayState.todayBattery,
+            onEditBattery = { editingBattery = true },
         )
         DiarySectionHeader(stringResource(R.string.diary_upnext_title)) {
             IconButton(onClick = { editing = true }) {
@@ -213,7 +224,14 @@ private fun VerdictCard(
 }
 
 @Composable
-private fun ReadinessSleepCard(state: ReadinessState?, score: Int?, sleep: SleepData?, sleepScore: Int?) {
+private fun ReadinessSleepCard(
+    state: ReadinessState?,
+    score: Int?,
+    sleep: SleepData?,
+    sleepScore: Int?,
+    bodyBattery: Int?,
+    onEditBattery: () -> Unit,
+) {
     val time = remember { DateTimeFormatter.ofPattern("HH:mm") }
     OpenVitalsCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -226,6 +244,23 @@ private fun ReadinessSleepCard(state: ReadinessState?, score: Int?, sleep: Sleep
                 Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(stringResource(R.string.diary_readiness), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(stringResource(readinessLabel(state)), style = MaterialTheme.typography.titleMedium, fontWeight = figureWeight())
+                }
+                // Garmin's Body Battery, typed by hand: tap to type or change it.
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clip(MaterialTheme.shapes.medium).clickable(onClick = onEditBattery).padding(4.dp),
+                ) {
+                    DiaryRing(
+                        progress = (bodyBattery ?: 0) / 100f,
+                        color = batteryColor(bodyBattery),
+                        label = bodyBattery?.toString() ?: "+",
+                    )
+                    Text(
+                        stringResource(R.string.diary_battery_short),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (bodyBattery == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
             }
             if (sleep == null || sleep.durationMs <= 0) {
@@ -524,6 +559,43 @@ private fun DayChangeDialog(day: LocalDate, current: String, changed: Boolean, o
             }
         },
         confirmButton = { TextButton(onClick = { onSave(text.trim()) }) { Text(stringResource(R.string.body_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.body_cancel)) } },
+    )
+}
+
+private fun batteryColor(value: Int?): Color = when {
+    value == null -> Color(0xFF90A4AE)
+    value < DiaryCoach.BATTERY_LOW -> Color(0xFFF0A23B)
+    value < DiaryCoach.BATTERY_GOOD -> Color(0xFF4C7BF4)
+    else -> Color(0xFF3FA66B)
+}
+
+/** Types this morning's Body Battery from Garmin Connect; blank clears it. */
+@Composable
+private fun BodyBatteryDialog(current: Int?, onSave: (Int?) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(current?.toString().orEmpty()) }
+    val parsed = BodyBatteryLog.parse(text)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.diary_battery_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.diary_battery_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { v -> text = v.filter { it.isDigit() }.take(3) },
+                    singleLine = true,
+                    isError = parsed.isFailure,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { parsed.getOrNull().let(onSave) }, enabled = parsed.isSuccess) { Text(stringResource(R.string.body_save)) }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.body_cancel)) } },
     )
 }
