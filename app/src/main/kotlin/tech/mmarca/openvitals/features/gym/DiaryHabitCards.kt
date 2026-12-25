@@ -40,8 +40,9 @@ private val LateAmber = Color(0xFFF0A23B)
 /** "Gambe fatte. Mancano 2 abitudini su 3." at the top of "Oggi". */
 @Composable
 internal fun DiaryHeadlineText(sentences: List<Reason>) {
+    val parts = sentences.map { r -> stringResource(r.text, *r.args.toTypedArray()) }
     Text(
-        text = sentences.joinToString(" ") { r -> stringResource(r.text, *r.args.toTypedArray()) },
+        text = parts.joinToString(" "),
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.SemiBold,
     )
