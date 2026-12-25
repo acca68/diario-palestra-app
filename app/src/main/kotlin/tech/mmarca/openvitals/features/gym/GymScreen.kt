@@ -140,7 +140,7 @@ fun GymScreen(viewModel: GymViewModel) {
             }
             item {
                 val today = remember { java.time.LocalDate.now() }
-                DiaryTodayPanel(lastTrained = state.lastTrained, doneToday = state.sessions.filter { it.date == today })
+                DiaryTodayPanel(lastTrained = state.lastTrained, doneToday = state.sessions.filter { it.date == today }, sessions = state.sessions)
             }
             item { DiarySectionHeader(stringResource(R.string.gym_section_summary)) }
             item { GymSummaryCard(state.period, viewModel::selectPeriod, state.summary) }

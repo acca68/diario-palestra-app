@@ -564,3 +564,99 @@ class WeekPlanOverrideTest {
         assertEquals("Dinamico con trainer", plan.withOverride(sat, null, today = sat).forDate(sat))
     }
 }
+
+class DiaryHabitsTest {
+
+    private val today = LocalDate.of(2026, 12, 25)
+    private val zone = ZoneId.of("Europe/Zurich")
+
+    private fun night(wake: LocalDate, bedHour: Int, bedMinute: Int = 0, hours: Double = 7.0): Night {
+        val bed = if (bedHour >= 12) wake.minusDays(1).atTime(bedHour, bedMinute) else wake.atTime(bedHour, bedMinute)
+        return Night(wake, bed, hours)
+    }
+
+    @Test
+    fun mainSleepPerMorningAndNapsLeftOut() {
+        fun sleep(start: LocalDateTime, hours: Double) = tech.mmarca.openvitals.domain.model.SleepData(
+            id = start.toString(),
+            startTime = start.atZone(zone).toInstant(),
+            endTime = start.plusMinutes((hours * 60).toLong()).atZone(zone).toInstant(),
+            durationMs = (hours * 3_600_000).toLong(),
+            source = "garmin",
+        )
+        val nights = DiaryNights.nights(
+            listOf(sleep(LocalDateTime.of(2026, 12, 24, 23, 17), 5.9), sleep(LocalDateTime.of(2026, 12, 25, 14, 0), 1.0)),
+            zone,
+        )
+        assertEquals(1, nights.size)
+        assertEquals(today, nights[0].wake)
+        assertTrue(!DiaryNights.onTime(nights[0]))
+    }
+
+    @Test
+    fun onTimeMeansTheEveningBeforeUpTo23() {
+        assertTrue(DiaryNights.onTime(night(today, 22, 40)))
+        assertTrue(DiaryNights.onTime(night(today, 23, 0)))
+        assertTrue(!DiaryNights.onTime(night(today, 23, 17)))
+        assertTrue(!DiaryNights.onTime(night(today, 0, 30)))
+    }
+
+    @Test
+    fun aLateNightStaysPutAndSevenMakeARound() {
+        val start = today.minusDays(20)
+        val nights = (0L..9L).map { back -> night(today.minusDays(back), if (back == 3L) 23 else 22, if (back == 3L) 45 else 30) }
+        val bed = DiaryNights.challenge(nights, start, today)
+        // 9 on time, 1 late: one round of 7 done, night 2 of the next.
+        assertEquals(1, bed.completed)
+        assertEquals(2, bed.night)
+        assertEquals(false, bed.week[3])
+        assertEquals(true, bed.lastNightOnTime)
+        assertNull(DiaryNights.challenge(emptyList(), start, today).lastNightOnTime)
+    }
+
+    @Test
+    fun habitsTickFromDataOrByHandAndRoughHalvesSteps() {
+        val habits = DiaryHabits.build(150.0, 140.0, 5_000, 8_000.0, trainedToday = false, restDay = false, manual = setOf(HabitKind.TRAINING), rough = false)
+        assertEquals(listOf(true, false, true), habits.map { it.done })
+        assertTrue(habits[2].manual)
+        assertEquals(4_000.0, DiaryHabits.stepsTarget(8_000.0, rough = true), 0.0)
+        val rough = DiaryHabits.build(150.0, 140.0, 5_000, 8_000.0, trainedToday = false, restDay = true, manual = emptySet(), rough = true)
+        assertTrue(rough.all { it.done })
+    }
+
+    @Test
+    fun headline() {
+        val open = listOf(Habit(HabitKind.PROTEIN, false), Habit(HabitKind.STEPS, false), Habit(HabitKind.TRAINING, true))
+        val h = DiaryHeadline.build("Pesi – Gambe", listOf("Gambe"), false, open, rough = false, sleepHours = 7.5)
+        assertEquals(tech.mmarca.openvitals.R.string.headline_done, h[0].text)
+        assertEquals(tech.mmarca.openvitals.R.string.headline_left_many, h[1].text)
+        assertEquals(tech.mmarca.openvitals.R.string.headline_short_night, DiaryHeadline.build("Corso", emptyList(), false, open, false, 5.0)[1].text)
+        assertEquals(tech.mmarca.openvitals.R.string.headline_rough, DiaryHeadline.build("Corso", emptyList(), false, open, true, 5.0).single().text)
+        val done = open.map { it.copy(done = true) }
+        assertEquals(tech.mmarca.openvitals.R.string.headline_all_done, DiaryHeadline.build("Corso", emptyList(), false, done, false, 5.0).single().text)
+    }
+
+    @Test
+    fun insightsNeedThreeOfEachAndSayTheDirection() {
+        val lift = ImportedExercise("Squat", listOf(ImportedSet(kg = 100.0, reps = 10)))
+        fun s(date: LocalDate, kg: Double) = GymSession(
+            key = date.toString(), title = "Gambe", date = date, start = date.atTime(18, 0), durationMinutes = 60,
+            caloriesKcal = null, averageHeartRateBpm = null, watchSource = null,
+            exercises = listOf(lift.copy(sets = listOf(ImportedSet(kg = kg, reps = 10)))),
+        )
+        val days = (1L..6L).map { today.minusDays(it * 2) }
+        val sessions = days.mapIndexed { i, d -> s(d, if (i < 3) 110.0 else 100.0) }
+        val nights = days.mapIndexed { i, d -> night(d, if (i < 3) 22 else 0, 30, if (i < 3) 7.5 else 5.5) }
+        val out = DiaryInsights.build(sessions, nights, emptyMap(), today)
+        assertEquals(tech.mmarca.openvitals.R.string.insight_sleep_volume_more, out[0].text)
+        assertEquals(10, out[0].args[0])
+        assertEquals(tech.mmarca.openvitals.R.string.insight_bed_hours, out[1].text)
+        assertTrue(DiaryInsights.build(sessions.take(4), nights.take(4), emptyMap(), today).isEmpty())
+    }
+
+    @Test
+    fun roughDayMeansRecover() {
+        val v = DiaryCoach.verdict("Pesi – Gambe", 80, 7.5, emptyMap(), null, today, rough = true)
+        assertEquals(Verdict.RECOVER, v.verdict)
+    }
+}

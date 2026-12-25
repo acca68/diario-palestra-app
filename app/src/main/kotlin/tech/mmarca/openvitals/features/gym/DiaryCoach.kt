@@ -77,7 +77,7 @@ object DiaryCoach {
         listOf("addom", "core", "abs") to listOf(MuscleGroup.ABS),
     )
 
-    private fun isRest(plan: String): Boolean = plan.isBlank() || plan.lowercase().let { "riposo" in it || "rest" in it }
+    fun isRest(plan: String): Boolean = plan.isBlank() || plan.lowercase().let { "riposo" in it || "rest" in it }
 
     /**
      * Push, normal or recover for today.
@@ -98,11 +98,14 @@ object DiaryCoach {
         readinessLevel: ReadinessLevel? = null,
         /** Garmin's Body Battery on waking, typed by hand; null when not typed today. */
         bodyBattery: Int? = null,
+        /** "Rough day?" pressed: keep it light whatever the numbers say. */
+        rough: Boolean = false,
     ): DailyVerdict {
         val muscles = musclesOf(plan)
         if (isRest(plan)) return DailyVerdict(Verdict.REST, listOf(Reason(R.string.coach_reason_rest_day)), emptyList())
         val reasons = mutableListOf<Reason>()
-        var recover = false
+        var recover = rough
+        if (rough) reasons += Reason(R.string.coach_reason_rough)
         var pushable = true
 
         if (readiness == null) {

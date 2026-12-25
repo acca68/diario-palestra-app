@@ -98,6 +98,42 @@ internal object WeekPlanPrefs {
         context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).edit().putString(BODY_BATTERY, json.toString()).apply()
     }
 
+    private const val BED_START = "bed_challenge_start"
+    private const val ROUGH_DAY = "rough_day"
+    private const val HABITS_DONE = "habits_done"
+
+    /** When the "in bed by 23" rounds started; the first time, a week ago so last nights count. */
+    fun loadBedStart(context: Context, today: LocalDate): LocalDate {
+        val prefs = context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE)
+        prefs.getString(BED_START, null)?.let { s -> runCatching { LocalDate.parse(s) }.getOrNull()?.let { return it } }
+        val start = today.minusDays(6)
+        prefs.edit().putString(BED_START, start.toString()).apply()
+        return start
+    }
+
+    /** True when today was marked "rough day". */
+    fun loadRoughDay(context: Context, today: LocalDate): Boolean =
+        context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).getString(ROUGH_DAY, null) == today.toString()
+
+    fun saveRoughDay(context: Context, today: LocalDate, rough: Boolean) {
+        context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).edit().apply {
+            if (rough) putString(ROUGH_DAY, today.toString()) else remove(ROUGH_DAY)
+        }.apply()
+    }
+
+    /** Habits ticked by hand today (the data alone did not reach the target). */
+    fun loadHabitsDone(context: Context, today: LocalDate): Set<HabitKind> {
+        val raw = context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).getString(HABITS_DONE, null) ?: return emptySet()
+        val (day, list) = raw.split("|", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+        if (day != today.toString()) return emptySet()
+        return list.split(",").mapNotNull { n -> HabitKind.entries.firstOrNull { it.name == n } }.toSet()
+    }
+
+    fun saveHabitsDone(context: Context, today: LocalDate, done: Set<HabitKind>) {
+        context.getSharedPreferences(DIARY_PREFS, Context.MODE_PRIVATE).edit()
+            .putString(HABITS_DONE, "$today|" + done.joinToString(",") { it.name }).apply()
+    }
+
     private const val DIARY_PREFS = "diario_palestra_prefs"
 }
 

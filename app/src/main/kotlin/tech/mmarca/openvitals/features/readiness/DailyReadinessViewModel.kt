@@ -204,6 +204,8 @@ private const val DIARY_ESTIMATED_BODY_ENERGY_OFF = true
 
 private val DailyReadinessMetrics = setOf(
     DashboardMetric.SLEEP,
+    // Diario Palestra: today's steps for the habits in "Oggi" (the score does not read them).
+    DashboardMetric.STEPS,
     DashboardMetric.WORKOUT,
     DashboardMetric.AVG_HEART_RATE,
     DashboardMetric.RESTING_HEART_RATE,

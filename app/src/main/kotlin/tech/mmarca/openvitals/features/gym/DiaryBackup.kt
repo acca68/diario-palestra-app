@@ -38,6 +38,7 @@ class DiaryBackup @Inject constructor(
     private val importStore: GymImportStore,
     private val activityRepository: ActivityRepository,
     private val nutritionRepository: NutritionRepository,
+    private val sleepRepository: tech.mmarca.openvitals.data.repository.contract.SleepRepository,
 ) {
     class RestoreSummary(val files: Int)
     class FormatException : IllegalArgumentException("not a Diario backup")
@@ -63,6 +64,9 @@ class DiaryBackup @Inject constructor(
             GymSessions.build(activityRepository.loadWorkoutsWithMetrics(from, today), imported)
         }.getOrElse { GymSessions.build(emptyList(), imported) }
         val days = runCatching { nutritionRepository.loadDailyMacros(today.minusDays(PC_DAYS), today) }.getOrDefault(emptyList())
+        val nights = runCatching { DiaryNights.nights(sleepRepository.loadSleepSessions(today.minusDays(PC_DAYS), today)) }.getOrDefault(emptyList())
+        val battery = WeekPlanPrefs.loadBodyBattery(context)
+        val plan = WeekPlanPrefs.load(context)
 
         val json = buildJsonObject {
             put("type", TYPE)
@@ -115,6 +119,30 @@ class DiaryBackup @Inject constructor(
                                     },
                                 )
                             }
+                        },
+                    )
+                    // Nights, Body Battery and the week plan: the year strip and the wheel on the computer.
+                    put(
+                        "nights",
+                        buildJsonArray {
+                            nights.forEach { n ->
+                                add(
+                                    buildJsonObject {
+                                        put("date", n.wake.toString())
+                                        put("bed", n.bed.toString())
+                                        put("hours", Math.round(n.hours * 100) / 100.0)
+                                        put("onTime", DiaryNights.onTime(n))
+                                    },
+                                )
+                            }
+                        },
+                    )
+                    put("battery", buildJsonObject { battery.forEach { (d, v) -> put(d.toString(), v) } })
+                    put(
+                        "plan",
+                        buildJsonObject {
+                            java.time.DayOfWeek.entries.forEach { put(it.name, plan[it]) }
+                            put("trainingDays", java.time.DayOfWeek.entries.count { !DiaryCoach.isRest(plan[it]) })
                         },
                     )
                     put(

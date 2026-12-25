@@ -73,6 +73,8 @@ internal fun DiaryTodayPanel(
     lastTrained: Map<MuscleGroup, LocalDate> = emptyMap(),
     /** Sessions recorded today (Hevy, the watch, classes): they win over the plan. */
     doneToday: List<GymSession> = emptyList(),
+    /** Every session, for the sentences drawn from your data. */
+    sessions: List<GymSession> = emptyList(),
     readiness: DailyReadinessViewModel = hiltViewModel(),
     today: DiaryTodayViewModel = hiltViewModel(),
 ) {
@@ -125,8 +127,24 @@ internal fun DiaryTodayPanel(
             cycle = todayState.cycle,
             today = todayState.day,
             bodyBattery = todayState.todayBattery,
+            rough = todayState.rough,
         )
         val doneTitles = doneToday.map { it.displayTitle() }
+        val todayPlan = todayState.plan.forDate(todayState.day)
+        val restDay = DiaryCoach.isRest(todayPlan)
+        val habits = DiaryHabits.build(
+            proteinG = readinessState.data?.proteinGrams,
+            proteinTarget = todayState.proteinTarget,
+            steps = readinessState.data?.steps,
+            stepsTarget = todayState.stepsTarget,
+            trainedToday = doneToday.isNotEmpty(),
+            restDay = restDay,
+            manual = todayState.habitsDone,
+            rough = todayState.rough,
+        )
+        DiaryHeadlineText(
+            DiaryHeadline.build(todayPlan, doneTitles, restDay, habits, todayState.rough, sleep?.takeIf { it.durationMs > 0 }?.durationHours),
+        )
         VerdictCard(todayState.plan.forDate(todayState.day), doneTitles, verdict, todayState.cycle, onSetCycle = { editing = true }, onChangeToday = { editingDay = todayState.day })
         ReadinessSleepCard(
             state = readinessState.insight?.state,
@@ -136,6 +154,12 @@ internal fun DiaryTodayPanel(
             bodyBattery = todayState.todayBattery,
             onEditBattery = { editingBattery = true },
         )
+        HabitsCard(habits, todayState.rough, onToggle = today::toggleHabit, onRough = today::setRough)
+        BedChallengeCard(todayState.bed)
+        val insights = remember(sessions, todayState.nights, todayState.bodyBattery) {
+            DiaryInsights.build(sessions, todayState.nights, todayState.bodyBattery, todayState.day)
+        }
+        InsightsCard(insights)
         DiarySectionHeader(stringResource(R.string.diary_upnext_title)) {
             IconButton(onClick = { editing = true }) {
                 Icon(Icons.Outlined.EditCalendar, contentDescription = stringResource(R.string.diary_week_title))
