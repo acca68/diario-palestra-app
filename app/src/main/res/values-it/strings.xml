@@ -4450,6 +4450,10 @@
     <string name="coach_done_instead">Previsto: %1$s</string>
     <string name="coach_day_hint">Solo per questo giorno: cosa hai fatto o farai al posto del solito. La settimana tipo non cambia.</string>
     <string name="coach_day_reset">Torna alla settimana tipo</string>
+    <string name="gym_sets_count">%1$d serie</string>
+    <string name="gym_trainer_chip">Trainer?</string>
+    <string name="gym_session_open">Mostra gli esercizi</string>
+    <string name="gym_session_close">Nascondi gli esercizi</string>
     <string name="coach_reason_rough">Giornata storta: tieni leggero, va bene così.</string>
     <string name="headline_rough">Giornata storta: oggi basta il minimo.</string>
     <string name="headline_all_done">Tutto fatto.</string>

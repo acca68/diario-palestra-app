@@ -179,6 +179,8 @@ fun GymScreen(viewModel: GymViewModel) {
                 items(state.selectedSessions, key = { "sel-" + it.key }) { session ->
                     GymSessionCard(
                         session = session,
+                        // A day picked in the calendar opens on its exercises.
+                        startExpanded = true,
                         withTrainer = session.date in state.trainerDays,
                         trainerName = state.trainerByDay[session.date]
                             ?: state.trainers.singleOrNull().orEmpty(),
@@ -211,8 +213,6 @@ fun GymScreen(viewModel: GymViewModel) {
                     onSelect = viewModel::selectExercise,
                 )
             }
-            item { DiarySectionHeader(stringResource(R.string.gym_section_tools)) }
-            item { GymToolsCard() }
             item { DiarySectionHeader(stringResource(R.string.gym_recent_sessions)) }
             if (state.sessions.isNotEmpty()) {
                 item {

@@ -4487,6 +4487,10 @@
     <string name="coach_done_instead">Planned: %1$s</string>
     <string name="coach_day_hint">Only for this day: what you did or will do instead. The usual week does not change.</string>
     <string name="coach_day_reset">Back to the usual week</string>
+    <string name="gym_sets_count">%1$d sets</string>
+    <string name="gym_trainer_chip">Trainer?</string>
+    <string name="gym_session_open">Show the exercises</string>
+    <string name="gym_session_close">Hide the exercises</string>
     <string name="coach_reason_rough">Rough day: keep it light, it is fine.</string>
     <string name="headline_rough">Rough day: the minimum is enough today.</string>
     <string name="headline_all_done">Everything done.</string>

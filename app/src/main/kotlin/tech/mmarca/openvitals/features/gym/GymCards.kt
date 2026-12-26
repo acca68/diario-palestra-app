@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.FilterChip
@@ -25,7 +28,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -184,92 +190,136 @@ internal fun GymSession.displayTitle(): String = title.ifBlank {
         ?: stringResource(R.string.gym_session_untitled)
 }
 
+/**
+ * A session as one compact row: date badge, title, minutes, sets and kcal, the trainer chip on top.
+ * A tap opens it on the exercises.
+ */
 @Composable
 internal fun GymSessionCard(
     session: GymSession,
     withTrainer: Boolean = false,
     trainerName: String = "",
     onToggleTrainer: (() -> Unit)? = null,
+    startExpanded: Boolean = false,
 ) {
     val locale = Locale.getDefault()
+    var expanded by androidx.compose.runtime.saveable.rememberSaveable(session.key) { mutableStateOf(startExpanded) }
+    val colors = MaterialTheme.colorScheme
     OpenVitalsCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Text(
-                    text = session.displayTitle(),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = session.start.format(DateTimeFormatter.ofPattern("EEE d MMM · HH:mm", locale)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            session.activityType?.let { type ->
-                Text(
-                    text = tech.mmarca.openvitals.features.activity.exerciseTypeLabel(type).uppercase(),
-                    style = DiaryType.smallLabel,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-            }
-            val chips = buildList {
-                session.durationMinutes?.let { add(stringResource(R.string.gym_minutes, it)) }
-                session.caloriesKcal?.let { add(stringResource(R.string.gym_kcal, it.roundToInt())) }
-                session.averageHeartRateBpm?.let { add(stringResource(R.string.gym_bpm, it)) }
-                if (session.volumeKg > 0) add(stringResource(R.string.gym_volume, session.volumeKg.roundToInt()))
-            }
-            if (chips.isNotEmpty()) {
-                Text(
-                    text = chips.joinToString("  ·  "),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            if (session.exercises.isEmpty() && !session.isClass) {
-                Text(
-                    text = stringResource(R.string.gym_session_no_sets),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            session.exercises.forEach { exercise ->
-                val label = exercise.setsLabel()
-                if (label.length <= SHORT_SETS_LABEL) {
-                    Row {
-                        Text(
-                            text = exercise.name,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f).padding(end = 8.dp),
-                        )
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.End,
-                        )
-                    }
-                } else {
-                    // A long list of sets goes under the name, or it squeezes the name into a column.
-                    Column {
-                        Text(text = exercise.name, style = MaterialTheme.typography.bodyMedium)
-                        Text(text = label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            if (onToggleTrainer != null && !session.isClass) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Date badge: day and month.
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(colors.primaryContainer)
+                        .padding(top = 6.dp),
+                ) {
                     Text(
-                        text = stringResource(R.string.gym_with_trainer, trainerName.ifBlank { stringResource(R.string.trainer_title) }),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = if (withTrainer) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
+                        text = session.date.dayOfMonth.toString(),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onPrimaryContainer,
                     )
-                    Switch(checked = withTrainer, onCheckedChange = { onToggleTrainer() })
+                    Text(
+                        text = session.date.format(DateTimeFormatter.ofPattern("MMM", locale)).trimEnd('.'),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onPrimaryContainer,
+                    )
                 }
+                Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = session.displayTitle(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                    val sets = session.exercises.sumOf { it.sets.size }
+                    val meta = buildList {
+                        add(session.start.format(DateTimeFormatter.ofPattern("EEE HH:mm", locale)))
+                        session.durationMinutes?.let { add(stringResource(R.string.gym_minutes, it)) }
+                        if (sets > 0) add(stringResource(R.string.gym_sets_count, sets))
+                        session.caloriesKcal?.let { add(stringResource(R.string.gym_kcal, it.roundToInt())) }
+                    }
+                    Text(
+                        text = meta.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+                if (onToggleTrainer != null && !session.isClass) {
+                    FilterChip(
+                        selected = withTrainer,
+                        onClick = onToggleTrainer,
+                        label = { Text(if (withTrainer) trainerName.ifBlank { stringResource(R.string.trainer_title) } else stringResource(R.string.gym_trainer_chip)) },
+                        leadingIcon = if (withTrainer) {
+                            { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        } else {
+                            null
+                        },
+                    )
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = stringResource(if (expanded) R.string.gym_session_close else R.string.gym_session_open),
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
             }
+            if (expanded) {
+                session.activityType?.let { type ->
+                    Text(
+                        text = tech.mmarca.openvitals.features.activity.exerciseTypeLabel(type).uppercase(),
+                        style = DiaryType.smallLabel,
+                        color = colors.tertiary,
+                    )
+                }
+                val extra = buildList {
+                    session.averageHeartRateBpm?.let { add(stringResource(R.string.gym_bpm, it)) }
+                    if (session.volumeKg > 0) add(stringResource(R.string.gym_volume, session.volumeKg.roundToInt()))
+                }
+                if (extra.isNotEmpty()) {
+                    Text(text = extra.joinToString("  ·  "), style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                }
+                if (session.exercises.isEmpty() && !session.isClass) {
+                    Text(
+                        text = stringResource(R.string.gym_session_no_sets),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+                session.exercises.forEach { exercise -> ExerciseLine(exercise) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExerciseLine(exercise: ImportedExercise) {
+    val label = exercise.setsLabel()
+    if (label.length <= SHORT_SETS_LABEL) {
+        Row {
+            Text(text = exercise.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(end = 8.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+            )
+        }
+    } else {
+        // A long list of sets goes under the name, or it squeezes the name into a column.
+        Column {
+            Text(text = exercise.name, style = MaterialTheme.typography.bodyMedium)
+            Text(text = label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
