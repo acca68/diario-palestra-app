@@ -142,6 +142,8 @@ fun GymScreen(viewModel: GymViewModel) {
                 val today = remember { java.time.LocalDate.now() }
                 DiaryTodayPanel(lastTrained = state.lastTrained, doneToday = state.sessions.filter { it.date == today }, sessions = state.sessions)
             }
+            item { DiarySectionHeader(stringResource(R.string.next_week_title)) }
+            item { DiaryNextWeekCard(state.sessions) }
             item { DiarySectionHeader(stringResource(R.string.gym_section_summary)) }
             item { GymSummaryCard(state.period, viewModel::selectPeriod, state.summary) }
             item { DiarySectionHeader(stringResource(R.string.gym_section_streak)) }

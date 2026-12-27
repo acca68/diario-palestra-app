@@ -54,7 +54,7 @@ import kotlin.math.roundToInt
 import tech.mmarca.openvitals.R
 import tech.mmarca.openvitals.ui.components.OpenVitalsCard
 
-private fun Double.kg(): String {
+internal fun Double.kg(): String {
     val rounded = (this * 10).roundToInt() / 10.0
     return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString().replace('.', ',')
 }

@@ -617,3 +617,55 @@ class DiaryHabitsTest {
         assertEquals(Verdict.RECOVER, v.verdict)
     }
 }
+
+class DiaryNextWeekTest {
+
+    private val today = LocalDate.of(2026, 12, 27)
+
+    private fun ex(name: String, kg: Double?, vararg reps: Int) = ImportedExercise(name, reps.map { ImportedSet(kg = kg, reps = it) })
+
+    @Test
+    fun heavierWhereEverySetHitTheTopLighterUnderTheLow() {
+        assertEquals(Change.UP, DiaryNextWeek.suggest(ex("Squat", 60.0, 12, 12, 13), false)!!.change)
+        assertEquals(62.5, DiaryNextWeek.suggest(ex("Squat", 60.0, 12, 12, 13), false)!!.nextKg!!, 0.0)
+        assertEquals(18.0, DiaryNextWeek.suggest(ex("Panca Inclinata (Manubrio)", 16.0, 12, 12, 12), false)!!.nextKg!!, 0.0)
+        val same = DiaryNextWeek.suggest(ex("Squat", 60.0, 12, 11, 10), false)!!
+        assertEquals(Change.SAME, same.change)
+        assertEquals(60.0, same.nextKg!!, 0.0)
+        assertEquals(57.5, DiaryNextWeek.suggest(ex("Squat", 60.0, 8, 5), false)!!.nextKg!!, 0.0)
+        // Assisted: lower the help when every rep is there.
+        assertEquals(38.5, DiaryNextWeek.suggest(ex("Dip Tricipiti (Assistito)", 41.0, 12, 12), false)!!.nextKg!!, 0.0)
+    }
+
+    @Test
+    fun aLightWeekHoldsTheWeightAndTakesASetOff() {
+        val s = DiaryNextWeek.suggest(ex("Squat", 60.0, 12, 12, 12), light = true)!!
+        assertEquals(Change.SAME, s.change)
+        assertEquals(2, s.nextSets)
+        val nights = (0L..3L).map { Night(today.minusDays(it), today.minusDays(it + 1).atTime(23, 30), 5.2) }
+        assertEquals(LightReason.SLEEP, DiaryNextWeek.lightReason(nights, emptyMap(), null, today))
+        assertEquals(LightReason.DELOAD, DiaryNextWeek.lightReason(emptyList(), emptyMap(), CyclePosition(CycleWeek.DELOAD, 4), today))
+        assertNull(DiaryNextWeek.lightReason(emptyList(), mapOf(today to 30), null, today))
+    }
+
+    @Test
+    fun weightsDaysStartFromTheSameWeekday() {
+        val wed = LocalDate.of(2026, 12, 23)
+        val legs = GymSession(
+            key = "w", title = "Gambe", date = wed, start = wed.atTime(18, 0), durationMinutes = 70,
+            caloriesKcal = null, averageHeartRateBpm = null, watchSource = null,
+            exercises = listOf(ex("Leg Press", 120.0, 12, 12, 12), ImportedExercise("Vogatore", listOf(ImportedSet(seconds = 240, km = 1.0)))),
+        )
+        val days = DiaryNextWeek.build(WeekPlan.DEFAULT, listOf(legs), today, light = false)
+        assertEquals(LocalDate.of(2026, 12, 28), days.first().date)
+        val wednesday = days[2]
+        assertTrue(wednesday.weights)
+        assertEquals(legs, wednesday.from)
+        assertEquals(listOf("Leg Press"), wednesday.exercises.map { it.name })
+        assertTrue(!days[0].weights) // Monday: course
+        assertTrue(days[3].rest)
+        assertTrue(days[6].weights && days[6].from == null) // Sunday upper body: no Sunday session yet
+        val text = DiaryNextWeek.copyText(days, listOf(legs), emptyList(), emptyMap(), today, null)
+        assertTrue("Leg Press: 3×12 @ 122,5 kg (era 120)" in text)
+    }
+}
