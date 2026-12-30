@@ -14,12 +14,14 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -199,4 +201,38 @@ internal fun DiaryPill(text: String, icon: ImageVector? = null, onClick: () -> U
         }
         Text(text, fontWeight = FontWeight.SemiBold)
     }
+}
+
+/**
+ * A section header that opens and closes its section, like a drop-down; the choice is kept
+ * between visits under [key].
+ */
+@Composable
+internal fun rememberSectionOpen(key: String): androidx.compose.runtime.MutableState<Boolean> {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("diario_palestra_prefs", android.content.Context.MODE_PRIVATE) }
+    val state = remember { androidx.compose.runtime.mutableStateOf(prefs.getBoolean("open_$key", false)) }
+    androidx.compose.runtime.LaunchedEffect(state.value) { prefs.edit().putBoolean("open_$key", state.value).apply() }
+    return state
+}
+
+@Composable
+internal fun DiaryCollapsibleHeader(title: String, open: Boolean, onToggle: () -> Unit) {
+    DiarySectionHeader(
+        title = title,
+        modifier = Modifier.clickable(onClick = onToggle),
+        action = {
+            androidx.compose.material3.Icon(
+                imageVector = if (open) {
+                    androidx.compose.material.icons.Icons.Filled.ExpandLess
+                } else {
+                    androidx.compose.material.icons.Icons.Filled.ExpandMore
+                },
+                contentDescription = androidx.compose.ui.res.stringResource(
+                    if (open) tech.mmarca.openvitals.R.string.section_close else tech.mmarca.openvitals.R.string.section_open,
+                ),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        },
+    )
 }

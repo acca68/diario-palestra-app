@@ -13,6 +13,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Hotel
+import androidx.compose.material.icons.outlined.SportsGymnastics
+import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -139,13 +145,11 @@ private fun DayChip(day: NextDay, selected: Boolean, light: Boolean, modifier: M
             style = MaterialTheme.typography.labelSmall,
             color = colors.onSurfaceVariant,
         )
-        Text(
-            shortLabel(day),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
-            textAlign = TextAlign.Center,
+        Icon(
+            imageVector = dayIcon(day),
+            contentDescription = day.plan.ifBlank { stringResource(R.string.next_week_rest) },
+            tint = if (day.weights) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            modifier = Modifier.size(24.dp),
         )
         Text(
             badge,
@@ -160,12 +164,17 @@ private fun DayChip(day: NextDay, selected: Boolean, light: Boolean, modifier: M
     }
 }
 
-/** "Pesi – Gambe" → "Gambe", "Dinamico con trainer" → "Dinam", "Riposo" → "Riposo". */
-@Composable
-private fun shortLabel(day: NextDay): String {
-    if (day.rest) return stringResource(R.string.next_week_rest)
-    val text = day.plan.substringAfterLast('–').substringAfterLast('-').trim().ifBlank { day.plan }
-    return text.split(' ').first().take(6)
+/** One icon a day: legs, upper body, course, trainer, rest. */
+private fun dayIcon(day: NextDay): androidx.compose.ui.graphics.vector.ImageVector {
+    val t = day.plan.lowercase(Locale.ROOT)
+    return when {
+        day.rest -> Icons.Outlined.Hotel
+        "trainer" in t || "dinamic" in t || "pt" in t.split(' ', '–', '-') -> Icons.Outlined.SportsGymnastics
+        "corso" in t || "class" in t -> Icons.Outlined.Groups
+        "gamb" in t || "leg" in t -> Icons.AutoMirrored.Outlined.DirectionsRun
+        day.weights -> Icons.Outlined.FitnessCenter
+        else -> Icons.Outlined.Event
+    }
 }
 
 @Composable

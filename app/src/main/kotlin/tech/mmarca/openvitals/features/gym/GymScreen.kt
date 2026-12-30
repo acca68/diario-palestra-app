@@ -94,6 +94,10 @@ fun GymScreen(viewModel: GymViewModel) {
         }
     }
 
+    // Two sections that open like a drop-down, closed unless you opened them last time.
+    var nextWeekOpen by rememberSectionOpen("next_week")
+    var musclesOpen by rememberSectionOpen("muscles")
+
     if (state.isLoading && state.sessions.isEmpty()) {
         FullScreenLoading()
         return
@@ -142,8 +146,8 @@ fun GymScreen(viewModel: GymViewModel) {
                 val today = remember { java.time.LocalDate.now() }
                 DiaryTodayPanel(lastTrained = state.lastTrained, doneToday = state.sessions.filter { it.date == today }, sessions = state.sessions)
             }
-            item { DiarySectionHeader(stringResource(R.string.next_week_title)) }
-            item { DiaryNextWeekCard(state.sessions) }
+            item { DiaryCollapsibleHeader(stringResource(R.string.next_week_title), nextWeekOpen, onToggle = { nextWeekOpen = !nextWeekOpen }) }
+            if (nextWeekOpen) item { DiaryNextWeekCard(state.sessions) }
             item { DiarySectionHeader(stringResource(R.string.gym_section_summary)) }
             item { GymSummaryCard(state.period, viewModel::selectPeriod, state.summary) }
             item { DiarySectionHeader(stringResource(R.string.gym_section_streak)) }
@@ -196,8 +200,8 @@ fun GymScreen(viewModel: GymViewModel) {
                     )
                 }
             }
-            item { DiarySectionHeader(stringResource(R.string.gym_muscles_title)) }
-            item {
+            item { DiaryCollapsibleHeader(stringResource(R.string.gym_muscles_title), musclesOpen, onToggle = { musclesOpen = !musclesOpen }) }
+            if (musclesOpen) item {
                 GymMuscleCard(
                     mode = state.musclePeriodDays,
                     onMode = viewModel::selectMusclePeriod,

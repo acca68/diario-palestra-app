@@ -4487,6 +4487,8 @@
     <string name="coach_done_instead">Planned: %1$s</string>
     <string name="coach_day_hint">Only for this day: what you did or will do instead. The usual week does not change.</string>
     <string name="coach_day_reset">Back to the usual week</string>
+    <string name="section_open">Open the section</string>
+    <string name="section_close">Close the section</string>
     <string name="next_week_title">Next week</string>
     <string name="next_week_from">Week from %1$s</string>
     <string name="next_week_rest">Rest</string>

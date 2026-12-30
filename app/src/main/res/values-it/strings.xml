@@ -4450,6 +4450,8 @@
     <string name="coach_done_instead">Previsto: %1$s</string>
     <string name="coach_day_hint">Solo per questo giorno: cosa hai fatto o farai al posto del solito. La settimana tipo non cambia.</string>
     <string name="coach_day_reset">Torna alla settimana tipo</string>
+    <string name="section_open">Apri la sezione</string>
+    <string name="section_close">Chiudi la sezione</string>
     <string name="next_week_title">Prossima settimana</string>
     <string name="next_week_from">Settimana dal %1$s</string>
     <string name="next_week_rest">Riposo</string>
