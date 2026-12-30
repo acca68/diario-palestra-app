@@ -174,15 +174,8 @@ private fun GymCalendarDay(
         }
         // An icon for the kind of day (legs, upper body, course, trainer) instead of a cut title.
         val kind = DiaryDayKind.of(sessions, withTrainer)
-        Box(modifier = Modifier.padding(top = 3.dp).size(16.dp), contentAlignment = Alignment.Center) {
-            if (kind != null) {
-                Icon(
-                    imageVector = kind.icon,
-                    contentDescription = (sessions.firstOrNull { !it.isClass } ?: sessions.first()).displayTitle(),
-                    tint = if (withTrainer) colors.tertiary else colors.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
+        Box(modifier = Modifier.padding(top = 2.dp).size(18.dp), contentAlignment = Alignment.Center) {
+            if (kind != null) Text(kind.emoji, fontSize = 12.sp)
         }
     }
 }

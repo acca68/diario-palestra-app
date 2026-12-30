@@ -1,11 +1,5 @@
 package tech.mmarca.openvitals.features.gym
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
-import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.SportsGymnastics
-import androidx.compose.ui.graphics.vector.ImageVector
 
 /** Which kind of day the calendar shows, in place of a title cut to "Allena…". */
 enum class DayKind { TRAINER, LEGS, UPPER, CLASS }
@@ -33,10 +27,14 @@ object DiaryDayKind {
     }
 }
 
-internal val DayKind.icon: ImageVector
+/** The emoji the calendar and next week show: easier to tell apart than line icons. */
+internal val DayKind.emoji: String
     get() = when (this) {
-        DayKind.TRAINER -> Icons.Outlined.SportsGymnastics
-        DayKind.LEGS -> Icons.AutoMirrored.Outlined.DirectionsRun
-        DayKind.UPPER -> Icons.Outlined.FitnessCenter
-        DayKind.CLASS -> Icons.Outlined.Groups
+        DayKind.TRAINER -> "\uD83E\uDDD1\u200D\uD83C\uDFEB" // person teacher
+        DayKind.LEGS -> "\uD83E\uDDB5" // leg
+        DayKind.UPPER -> "\uD83D\uDCAA" // flexed biceps
+        DayKind.CLASS -> "\uD83D\uDC65" // people
     }
+
+internal const val REST_EMOJI = "\uD83D\uDE34" // sleeping face
+internal const val OTHER_EMOJI = "\uD83D\uDCC5" // calendar

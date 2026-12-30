@@ -13,12 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.Hotel
-import androidx.compose.material.icons.outlined.SportsGymnastics
-import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -41,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
@@ -145,12 +140,7 @@ private fun DayChip(day: NextDay, selected: Boolean, light: Boolean, modifier: M
             style = MaterialTheme.typography.labelSmall,
             color = colors.onSurfaceVariant,
         )
-        Icon(
-            imageVector = dayIcon(day),
-            contentDescription = day.plan.ifBlank { stringResource(R.string.next_week_rest) },
-            tint = if (day.weights) colors.onPrimaryContainer else colors.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
+        Text(dayEmoji(day), fontSize = 20.sp)
         Text(
             badge,
             style = MaterialTheme.typography.labelMedium,
@@ -164,16 +154,16 @@ private fun DayChip(day: NextDay, selected: Boolean, light: Boolean, modifier: M
     }
 }
 
-/** One icon a day: legs, upper body, course, trainer, rest. */
-private fun dayIcon(day: NextDay): androidx.compose.ui.graphics.vector.ImageVector {
+/** One emoji a day, the same as the calendar: legs, upper body, course, trainer, rest. */
+private fun dayEmoji(day: NextDay): String {
     val t = day.plan.lowercase(Locale.ROOT)
     return when {
-        day.rest -> Icons.Outlined.Hotel
-        "trainer" in t || "dinamic" in t || "pt" in t.split(' ', '–', '-') -> Icons.Outlined.SportsGymnastics
-        "corso" in t || "class" in t -> Icons.Outlined.Groups
-        "gamb" in t || "leg" in t -> Icons.AutoMirrored.Outlined.DirectionsRun
-        day.weights -> Icons.Outlined.FitnessCenter
-        else -> Icons.Outlined.Event
+        day.rest -> REST_EMOJI
+        "trainer" in t || "dinamic" in t || "pt" in t.split(' ', '–', '-') -> DayKind.TRAINER.emoji
+        "corso" in t || "class" in t -> DayKind.CLASS.emoji
+        "gamb" in t || "leg" in t -> DayKind.LEGS.emoji
+        day.weights -> DayKind.UPPER.emoji
+        else -> OTHER_EMOJI
     }
 }
 
