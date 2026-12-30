@@ -669,3 +669,23 @@ class DiaryNextWeekTest {
         assertTrue("Leg Press: 3×12 @ 122,5 kg (era 120)" in text)
     }
 }
+
+class DiaryDayKindTest {
+
+    private val day = LocalDate.of(2026, 12, 23)
+
+    private fun session(vararg names: String, title: String = "Allenamento") = GymSession(
+        key = title + names.joinToString(), title = title, date = day, start = day.atTime(18, 0), durationMinutes = 60,
+        caloriesKcal = null, averageHeartRateBpm = null, watchSource = null,
+        exercises = names.map { ImportedExercise(it, listOf(ImportedSet(kg = 40.0, reps = 10), ImportedSet(kg = 40.0, reps = 10))) },
+    )
+
+    @Test
+    fun legsUpperTrainerOrNothing() {
+        assertEquals(DayKind.LEGS, DiaryDayKind.of(listOf(session("Leg Press", "Leg Extension (Macchina)", "Panca Piana")), false))
+        assertEquals(DayKind.UPPER, DiaryDayKind.of(listOf(session("Panca Piana", "Alzate Laterali (Manubrio)")), false))
+        assertEquals(DayKind.UPPER, DiaryDayKind.of(listOf(session()), false))
+        assertEquals(DayKind.TRAINER, DiaryDayKind.of(listOf(session("Leg Press")), true))
+        assertNull(DiaryDayKind.of(emptyList(), false))
+    }
+}

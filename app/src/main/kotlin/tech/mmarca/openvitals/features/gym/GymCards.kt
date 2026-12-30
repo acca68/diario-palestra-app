@@ -172,14 +172,18 @@ private fun GymCalendarDay(
                 },
             )
         }
-        Text(
-            text = (sessions.firstOrNull { !it.isClass } ?: sessions.firstOrNull())?.displayTitle().orEmpty(),
-            fontSize = 9.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 2.dp),
-        )
+        // An icon for the kind of day (legs, upper body, course, trainer) instead of a cut title.
+        val kind = DiaryDayKind.of(sessions, withTrainer)
+        Box(modifier = Modifier.padding(top = 3.dp).size(16.dp), contentAlignment = Alignment.Center) {
+            if (kind != null) {
+                Icon(
+                    imageVector = kind.icon,
+                    contentDescription = (sessions.firstOrNull { !it.isClass } ?: sessions.first()).displayTitle(),
+                    tint = if (withTrainer) colors.tertiary else colors.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
     }
 }
 
